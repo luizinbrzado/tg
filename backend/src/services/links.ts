@@ -1,0 +1,47 @@
+import { pool } from '../db/pool';
+import { generateSlug } from './slug';
+
+export interface Link {
+  id: string;
+  usuario_id: string | null;
+  slug: string;
+  url_original: string;
+  status: string;
+  score_final: number | null;
+  composicao_score: unknown;
+  criado_em: Date;
+}
+
+const MAX_SLUG_ATTEMPTS = 5;
+const UNIQUE_VIOLATION = '23505';
+
+export async function createLink(urlOriginal: string): Promise<Link> {
+  for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
+    const slug = generateSlug();
+    try {
+      const result = await pool.query<Link>(
+        `INSERT INTO links (slug, url_original, status)
+         VALUES ($1, $2, 'pendente')
+         RETURNING *`,
+        [slug, urlOriginal],
+      );
+      return result.rows[0];
+    } catch (error) {
+      const isUniqueViolation =
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code: string }).code === UNIQUE_VIOLATION;
+      if (!isUniqueViolation) {
+        throw error;
+      }
+      // Colisao de slug: tenta de novo com um novo slug aleatorio.
+    }
+  }
+  throw new Error('Nao foi possivel gerar um slug unico apos varias tentativas');
+}
+
+export async function findLinkBySlug(slug: string): Promise<Link | null> {
+  const result = await pool.query<Link>('SELECT * FROM links WHERE slug = $1', [slug]);
+  return result.rows[0] ?? null;
+}
