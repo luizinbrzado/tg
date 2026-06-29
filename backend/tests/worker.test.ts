@@ -5,6 +5,16 @@ import { pool } from '../src/db/pool';
 import { redis } from '../src/db/redis';
 import { analysisQueue, AnalysisJobData } from '../src/queues/analysisQueue';
 import { processAnalysisJob } from '../src/worker/processor';
+import * as redirects from '../src/services/redirects';
+
+const MOCK_HOPS: redirects.HopResult[] = [
+  { sequencia: 0, url: 'https://www.exemplo.com.br/worker-test', dominio: 'www.exemplo.com.br', statusHttp: 301, scoreParcial: 0 },
+  { sequencia: 1, url: 'https://www.exemplo.com.br/destino', dominio: 'www.exemplo.com.br', statusHttp: 200, scoreParcial: 0 },
+];
+
+beforeAll(() => {
+  jest.spyOn(redirects, 'followRedirects').mockResolvedValue(MOCK_HOPS);
+});
 
 function makeJob(data: AnalysisJobData): Job<AnalysisJobData> {
   return { id: 'test-job-1', data } as unknown as Job<AnalysisJobData>;
@@ -22,7 +32,7 @@ afterAll(async () => {
 });
 
 describe('processAnalysisJob', () => {
-  it('marca o link como analisado com score 50 e composicao_score mock', async () => {
+  it('analisa o link, persiste hops e atualiza status/score no banco', async () => {
     const createRes = await request(app)
       .post('/links')
       .send({ url: 'https://www.exemplo.com.br/worker-test' });
@@ -42,10 +52,17 @@ describe('processAnalysisJob', () => {
       'SELECT status, score_final, composicao_score FROM links WHERE id = $1',
       [linkId],
     );
-
     expect(updated[0].status).toBe('analisado');
-    expect(updated[0].score_final).toBe(50);
-    expect(updated[0].composicao_score.mock).toBe(true);
+    expect(typeof updated[0].score_final).toBe('number');
+    expect(updated[0].composicao_score.total_hops).toBeGreaterThanOrEqual(1);
+
+    const { rows: hopsRows } = await pool.query(
+      'SELECT sequencia, url, dominio, status_http FROM hops WHERE link_id = $1 ORDER BY sequencia',
+      [linkId],
+    );
+    expect(hopsRows.length).toBeGreaterThanOrEqual(1);
+    expect(hopsRows[0].sequencia).toBe(0);
+    expect(hopsRows[0].url).toBe('https://www.exemplo.com.br/worker-test');
   });
 
   it('lanca erro quando o linkId nao existe no banco', async () => {
