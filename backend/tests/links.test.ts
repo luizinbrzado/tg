@@ -2,6 +2,7 @@ import request from 'supertest';
 import { app } from '../src/index';
 import { pool } from '../src/db/pool';
 import { redis } from '../src/db/redis';
+import { analysisQueue } from '../src/queues/analysisQueue';
 
 const createdSlugs: string[] = [];
 
@@ -9,6 +10,7 @@ afterAll(async () => {
   if (createdSlugs.length > 0) {
     await pool.query('DELETE FROM links WHERE slug = ANY($1)', [createdSlugs]);
   }
+  await analysisQueue.close();
   await pool.end();
   redis.disconnect();
 });

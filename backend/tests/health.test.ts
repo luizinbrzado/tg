@@ -2,8 +2,10 @@ import request from 'supertest';
 import { app } from '../src/index';
 import { pool } from '../src/db/pool';
 import { redis } from '../src/db/redis';
+import { analysisQueue } from '../src/queues/analysisQueue';
 
 afterAll(async () => {
+  await analysisQueue.close();
   await pool.end();
   redis.disconnect();
 });

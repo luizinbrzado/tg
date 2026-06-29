@@ -1,4 +1,5 @@
 import { pool } from '../db/pool';
+import { enqueueAnalysis } from '../queues/analysisQueue';
 import { generateSlug } from './slug';
 
 export interface Link {
@@ -25,6 +26,7 @@ export async function createLink(urlOriginal: string): Promise<Link> {
          RETURNING *`,
         [slug, urlOriginal],
       );
+      await enqueueAnalysis(result.rows[0].id);
       return result.rows[0];
     } catch (error) {
       const isUniqueViolation =
