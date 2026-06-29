@@ -1,0 +1,9 @@
+{
+  "name": "backend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Lupa backend - API + worker de analise",
+  "scripts": {
+    "dev": "echo \"backend ainda nao configurado (Marco 1)\" && exit 1"
+  }
+}

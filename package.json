@@ -1,0 +1,14 @@
+{
+  "name": "lupa",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Lupa - encurtador de URLs com analise multifatorial de seguranca por hop (TG)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend"
+  }
+}

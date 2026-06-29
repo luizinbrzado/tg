@@ -1,0 +1,9 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Lupa frontend - React + Vite",
+  "scripts": {
+    "dev": "echo \"frontend ainda nao configurado (Marco 8)\" && exit 1"
+  }
+}
