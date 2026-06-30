@@ -126,14 +126,19 @@ export default function LinkDetailPage() {
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-3xl mx-auto">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <Link to="/dashboard">
-          <Button variant="ghost" size="sm">← Dashboard</Button>
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="text-lg">🔍</span>
-          <span className="font-semibold text-gray-700">/{detail.slug}</span>
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <Link to="/dashboard">
+            <Button variant="ghost" size="sm">← Dashboard</Button>
+          </Link>
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🔍</span>
+            <span className="font-semibold text-gray-700">/{detail.slug}</span>
+          </div>
         </div>
+        <Button variant="danger" size="sm" loading={deleting} onClick={handleDelete}>
+          Remover
+        </Button>
       </div>
 
       {/* Tier banner */}

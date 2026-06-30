@@ -162,19 +162,17 @@ export default function DashboardPage() {
                   }`}>
                     {link.status}
                   </span>
-                  {link.status === 'erro' && (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={async () => {
-                        if (!confirm('Remover este link?')) return;
-                        await deleteLink(link.slug);
-                        setLinks((prev) => prev.filter((l) => l.slug !== link.slug));
-                      }}
-                    >
-                      Remover
-                    </Button>
-                  )}
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={async () => {
+                      if (!confirm('Remover este link permanentemente?')) return;
+                      await deleteLink(link.slug);
+                      setLinks((prev) => prev.filter((l) => l.slug !== link.slug));
+                    }}
+                  >
+                    Remover
+                  </Button>
                   <Link to={`/links/${link.slug}`}>
                     <Button variant="ghost" size="sm">Detalhes</Button>
                   </Link>
