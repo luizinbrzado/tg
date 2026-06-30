@@ -163,7 +163,7 @@ export default function DashboardPage() {
                     {link.status}
                   </span>
                   <Button
-                    variant="danger"
+                    variant="danger-outline"
                     size="sm"
                     onClick={async () => {
                       if (!confirm('Remover este link permanentemente?')) return;

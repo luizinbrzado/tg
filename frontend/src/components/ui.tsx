@@ -15,7 +15,7 @@ export function Button({
   className,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
 }) {
@@ -28,6 +28,7 @@ export function Button({
           'bg-blue-600 text-white hover:bg-blue-700': variant === 'primary',
           'bg-gray-100 text-gray-700 hover:bg-gray-200': variant === 'secondary',
           'bg-red-600 text-white hover:bg-red-700': variant === 'danger',
+          'border border-red-300 text-red-500 hover:bg-red-50': variant === 'danger-outline',
           'text-gray-600 hover:bg-gray-100': variant === 'ghost',
         },
         {

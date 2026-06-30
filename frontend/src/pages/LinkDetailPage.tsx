@@ -136,7 +136,7 @@ export default function LinkDetailPage() {
             <span className="font-semibold text-gray-700">/{detail.slug}</span>
           </div>
         </div>
-        <Button variant="danger" size="sm" loading={deleting} onClick={handleDelete}>
+        <Button variant="danger-outline" size="sm" loading={deleting} onClick={handleDelete}>
           Remover
         </Button>
       </div>
