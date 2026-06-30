@@ -3,7 +3,7 @@ import { pool } from '../db/pool';
 import { env } from '../config/env';
 import { logger } from '../logger';
 
-const VT_API_BASE = 'api.virustotal.com';
+const VT_API_BASE = 'www.virustotal.com';
 const VT_TTL_HOURS = 24;
 const VT_SCORE_MAX = 25;
 const REQUEST_TIMEOUT_MS = 15_000;

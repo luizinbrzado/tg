@@ -50,7 +50,7 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
 
   const vtWorst = vtScores.reduce(
     (acc, r) => (r.score > acc.score ? r : acc),
-    { score: 0, status: 'unavailable' as const, malicious: 0, suspicious: 0, total: 0 },
+    vtScores[0] ?? { score: 0, status: 'unavailable' as const, malicious: 0, suspicious: 0, total: 0 },
   );
 
   const composicao = {
