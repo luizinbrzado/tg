@@ -16,10 +16,30 @@ export default function DashboardPage() {
   const email = getEmail();
 
   useEffect(() => {
-    getUserLinks()
-      .then(setLinks)
-      .catch(() => {})
-      .finally(() => setFetching(false));
+    let cancelled = false;
+
+    async function load() {
+      const data = await getUserLinks().catch(() => [] as LinkSummary[]);
+      if (!cancelled) {
+        setLinks(data);
+        setFetching(false);
+      }
+      return data;
+    }
+
+    load().then((data) => {
+      if (!data.some((l) => l.status === 'pendente')) return;
+
+      // Atualiza a lista a cada 8s enquanto houver links pendentes
+      const interval = setInterval(async () => {
+        const updated = await load();
+        if (!updated.some((l) => l.status === 'pendente')) clearInterval(interval);
+      }, 8000);
+
+      return () => clearInterval(interval);
+    });
+
+    return () => { cancelled = true; };
   }, []);
 
   function logout() {

@@ -45,10 +45,35 @@ export default function LinkDetailPage() {
 
   useEffect(() => {
     if (!slug) return;
-    getLinkDetail(slug)
-      .then(setDetail)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const d = await getLinkDetail(slug!);
+        if (!cancelled) setDetail(d);
+        return d.status;
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Erro');
+        return 'erro';
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load().then((status) => {
+      if (status !== 'pendente') return;
+
+      // Continua consultando a cada 5s enquanto análise estiver em andamento
+      const interval = setInterval(async () => {
+        const s = await load();
+        if (s !== 'pendente') clearInterval(interval);
+      }, 5000);
+
+      return () => clearInterval(interval);
+    });
+
+    return () => { cancelled = true; };
   }, [slug]);
 
   async function handleRetry() {
