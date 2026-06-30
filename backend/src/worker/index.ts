@@ -1,5 +1,6 @@
 import '../config/env'; // garante carregamento do dotenv antes de tudo
 import { Worker } from 'bullmq';
+import { pool } from '../db/pool';
 import { logger } from '../logger';
 import { AnalysisJobData } from '../queues/analysisQueue';
 import { processAnalysisJob } from './processor';
@@ -21,6 +22,16 @@ worker.on('completed', (job) => {
 
 worker.on('failed', (job, err) => {
   logger.error({ jobId: job?.id, linkId: job?.data.linkId, err }, 'Job falhou');
+
+  // Atualiza o status para 'erro' quando o job esgotou todas as tentativas,
+  // evitando que o link fique eternamente em 'pendente' na UI.
+  if (job && (job.attemptsMade ?? 0) >= (job.opts?.attempts ?? 1)) {
+    pool
+      .query("UPDATE links SET status = 'erro' WHERE id = $1 AND status = 'pendente'", [
+        job.data.linkId,
+      ])
+      .catch((e) => logger.error({ linkId: job.data.linkId, e }, 'Falha ao atualizar status para erro'));
+  }
 });
 
 logger.info('Worker de analise iniciado, aguardando jobs...');

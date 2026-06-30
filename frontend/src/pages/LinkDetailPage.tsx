@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getLinkDetail, LinkDetail } from '../lib/api';
+import { getLinkDetail } from '../lib/api';
+import type { LinkDetail } from '../lib/api';
 import { Badge, Card, ScoreBar, Button } from '../components/ui';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -158,8 +159,8 @@ export default function LinkDetailPage() {
                       <span className="text-gray-600 truncate text-xs">{hop.url}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {isCritical && (
-                        <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded">crítico</span>
+                      {isCritical && (detail.scoreFinal ?? 0) > 0 && (
+                        <span className="text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded">pior hop</span>
                       )}
                       <span className={`text-xs font-medium ${hop.scoreParcial > 0 ? 'text-red-500' : 'text-gray-400'}`}>
                         {hop.scoreParcial}/100
