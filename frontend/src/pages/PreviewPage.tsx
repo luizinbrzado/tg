@@ -39,8 +39,24 @@ function PendingScreen({ urlOriginal }: { urlOriginal: string }) {
 
 // ── Tela: risco baixo ─────────────────────────────────────────────────────────
 
-function LowRiskScreen({ detail, onProceed, onBack }: {
+function SiteScreenshot({ url }: { url: string }) {
+  return (
+    <div className="mb-4 rounded-xl overflow-hidden border border-gray-200 shadow-sm">
+      <p className="text-xs text-gray-400 px-3 py-1.5 bg-gray-50 border-b">Prévia do site</p>
+      <img
+        src={url}
+        alt="Prévia do site de destino"
+        className="w-full object-cover max-h-48"
+        loading="lazy"
+        onError={(e) => { (e.target as HTMLImageElement).parentElement!.style.display = 'none'; }}
+      />
+    </div>
+  );
+}
+
+function LowRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
   detail: LinkDetail;
+  screenshotUrl?: string | null;
   onProceed: () => void;
   onBack: () => void;
 }) {
@@ -53,6 +69,8 @@ function LowRiskScreen({ detail, onProceed, onBack }: {
           Nenhuma ameaça detectada — risco baixo
         </p>
       </div>
+
+      {screenshotUrl && <SiteScreenshot url={screenshotUrl} />}
 
       <Card className="p-4 mb-4">
         <p className="text-xs text-gray-500 mb-1">Destino</p>
@@ -91,8 +109,9 @@ function LowRiskScreen({ detail, onProceed, onBack }: {
 
 // ── Tela: risco alto ──────────────────────────────────────────────────────────
 
-function HighRiskScreen({ detail, onProceed, onBack }: {
+function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
   detail: LinkDetail;
+  screenshotUrl?: string | null;
   onProceed: () => void;
   onBack: () => void;
 }) {
@@ -114,6 +133,8 @@ function HighRiskScreen({ detail, onProceed, onBack }: {
             Esta URL apresenta sinais de risco. Prossiga com cuidado.
           </p>
         </div>
+
+        {screenshotUrl && <SiteScreenshot url={screenshotUrl} />}
 
         <div className="bg-white rounded-xl p-4 mb-4">
           <p className="text-xs text-gray-500 mb-1">Destino</p>
@@ -161,8 +182,9 @@ function HighRiskScreen({ detail, onProceed, onBack }: {
 
 // ── Tela: risco crítico ───────────────────────────────────────────────────────
 
-function CriticalRiskScreen({ detail, onBack, onReport }: {
+function CriticalRiskScreen({ detail, screenshotUrl, onBack, onReport }: {
   detail: LinkDetail;
+  screenshotUrl?: string | null;
   onBack: () => void;
   onReport: () => void;
 }) {
@@ -176,6 +198,8 @@ function CriticalRiskScreen({ detail, onBack, onReport }: {
             Esta URL foi classificada como de risco crítico e o acesso foi bloqueado automaticamente.
           </p>
         </div>
+
+        {screenshotUrl && <SiteScreenshot url={screenshotUrl} />}
 
         <div className="bg-white rounded-xl p-4 mb-4">
           <p className="text-xs text-gray-500 mb-1">URL bloqueada</p>
@@ -275,6 +299,13 @@ export default function PreviewPage() {
 
   const tier = detail?.tier;
 
+  // Screenshot do hop final (destino), se disponível via urlscan
+  const screenshotUrl = detail?.hops
+    .slice()
+    .reverse()
+    .find((h) => h.statusHttp < 300)
+    ?.analise?.sources?.urlscan?.screenshotUrl as string | null | undefined;
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-gray-50">
       <div className="w-full max-w-md mb-6 flex items-center justify-center gap-2 text-gray-400">
@@ -287,15 +318,15 @@ export default function PreviewPage() {
       )}
 
       {detail?.status === 'analisado' && tier === 'baixo' && (
-        <LowRiskScreen detail={detail} onProceed={handleProceed} onBack={handleBack} />
+        <LowRiskScreen detail={detail} screenshotUrl={screenshotUrl} onProceed={handleProceed} onBack={handleBack} />
       )}
 
       {detail?.status === 'analisado' && tier === 'alto' && (
-        <HighRiskScreen detail={detail} onProceed={handleProceed} onBack={handleBack} />
+        <HighRiskScreen detail={detail} screenshotUrl={screenshotUrl} onProceed={handleProceed} onBack={handleBack} />
       )}
 
       {detail?.status === 'analisado' && tier === 'critico' && (
-        <CriticalRiskScreen detail={detail} onBack={handleBack} onReport={handleReport} />
+        <CriticalRiskScreen detail={detail} screenshotUrl={screenshotUrl} onBack={handleBack} onReport={handleReport} />
       )}
 
       {detail?.status === 'erro' && (

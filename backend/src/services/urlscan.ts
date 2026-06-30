@@ -14,6 +14,7 @@ export interface UrlscanResult {
   rawScore: number;
   malicious: boolean;
   tags: string[];
+  screenshotUrl: string | null;
 }
 
 async function getCached(url: string): Promise<UrlscanResult | null> {
@@ -74,7 +75,7 @@ function mapScore(rawScore: number): number {
 
 export async function analyzeWithUrlscan(url: string): Promise<UrlscanResult> {
   if (!env.urlscanApiKey) {
-    return { score: 0, status: 'unavailable', rawScore: 0, malicious: false, tags: [] };
+    return { score: 0, status: 'unavailable', rawScore: 0, malicious: false, tags: [], screenshotUrl: null };
   }
 
   const cached = await getCached(url);
@@ -89,7 +90,7 @@ export async function analyzeWithUrlscan(url: string): Promise<UrlscanResult> {
 
     type SearchResponse = {
       statusCode?: number;
-      results?: { _id: string; result: string }[];
+      results?: { _id: string; result: string; screenshot?: string }[];
     };
     type ResultResponse = {
       verdicts?: { overall?: { score: number; malicious: boolean; tags: string[] } };
@@ -102,15 +103,18 @@ export async function analyzeWithUrlscan(url: string): Promise<UrlscanResult> {
 
     if (searchData.statusCode === 429) {
       logger.warn({ url }, 'urlscan: rate limit atingido');
-      return { score: 0, status: 'unavailable', rawScore: 0, malicious: false, tags: [] };
+      return { score: 0, status: 'unavailable', rawScore: 0, malicious: false, tags: [], screenshotUrl: null };
     }
 
     const latest = searchData.results?.[0];
     if (!latest) {
-      const result: UrlscanResult = { score: 0, status: 'not_found', rawScore: 0, malicious: false, tags: [] };
+      const result: UrlscanResult = { score: 0, status: 'not_found', rawScore: 0, malicious: false, tags: [], screenshotUrl: null };
       await setCache(url, result);
       return result;
     }
+
+    // screenshot disponível diretamente no search result (sem chamada extra)
+    const screenshotUrl = latest.screenshot ?? null;
 
     // busca o resultado completo para obter verdicts
     const resultData = (await urlscanGet(
@@ -126,6 +130,7 @@ export async function analyzeWithUrlscan(url: string): Promise<UrlscanResult> {
       rawScore,
       malicious: verdict?.malicious ?? false,
       tags: verdict?.tags ?? [],
+      screenshotUrl,
     };
 
     await setCache(url, result);
@@ -135,6 +140,6 @@ export async function analyzeWithUrlscan(url: string): Promise<UrlscanResult> {
     return result;
   } catch (err) {
     logger.error({ url, err }, 'Erro na API do urlscan');
-    return { score: 0, status: 'unavailable', rawScore: 0, malicious: false, tags: [] };
+    return { score: 0, status: 'unavailable', rawScore: 0, malicious: false, tags: [], screenshotUrl: null };
   }
 }

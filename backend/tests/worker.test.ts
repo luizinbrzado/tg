@@ -22,7 +22,7 @@ beforeAll(() => {
   jest.spyOn(redirects, 'followRedirects').mockResolvedValue(MOCK_HOPS);
   jest.spyOn(vt, 'analyzeWithVirusTotal').mockResolvedValue({ score: 5, status: 'ok', malicious: 2, suspicious: 0, total: 70 });
   jest.spyOn(gsb, 'analyzeWithSafeBrowsing').mockResolvedValue({ score: 0, status: 'ok', threats: [] });
-  jest.spyOn(urlscanSvc, 'analyzeWithUrlscan').mockResolvedValue({ score: 0, status: 'ok', rawScore: 0, malicious: false, tags: [] });
+  jest.spyOn(urlscanSvc, 'analyzeWithUrlscan').mockResolvedValue({ score: 0, status: 'ok', rawScore: 0, malicious: false, tags: [], screenshotUrl: null });
   jest.spyOn(phish, 'analyzeWithPhishTankUrlhaus').mockResolvedValue({ score: 0, status: 'ok', phishTankFound: false, urlhausStatus: null });
   jest.spyOn(whoisSvc, 'analyzeWithWhois').mockResolvedValue({ score: 0, status: 'ok', domainAgeDays: 365, createdAt: null });
   jest.spyOn(lexical, 'analyzeLexicalBR').mockReturnValue({ score: 0, status: 'ok', signals: [] });
