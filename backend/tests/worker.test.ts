@@ -6,6 +6,7 @@ import { redis } from '../src/db/redis';
 import { analysisQueue, AnalysisJobData } from '../src/queues/analysisQueue';
 import { processAnalysisJob } from '../src/worker/processor';
 import * as redirects from '../src/services/redirects';
+import * as vt from '../src/services/virusTotal';
 
 const MOCK_HOPS: redirects.HopResult[] = [
   { sequencia: 0, url: 'https://www.exemplo.com.br/worker-test', dominio: 'www.exemplo.com.br', statusHttp: 301, scoreParcial: 0 },
@@ -14,6 +15,9 @@ const MOCK_HOPS: redirects.HopResult[] = [
 
 beforeAll(() => {
   jest.spyOn(redirects, 'followRedirects').mockResolvedValue(MOCK_HOPS);
+  jest.spyOn(vt, 'analyzeWithVirusTotal').mockResolvedValue({
+    score: 5, status: 'ok', malicious: 2, suspicious: 0, total: 70,
+  });
 });
 
 function makeJob(data: AnalysisJobData): Job<AnalysisJobData> {

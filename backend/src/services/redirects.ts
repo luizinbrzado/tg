@@ -14,6 +14,7 @@ export interface HopResult {
   dominio: string;
   statusHttp: number;
   scoreParcial: number;
+  analise?: Record<string, unknown>;  // populado pelo processor após análise das fontes
 }
 
 interface RawResponse {
