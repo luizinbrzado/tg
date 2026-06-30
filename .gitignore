@@ -1,4 +1,5 @@
 node_modules/
+query.js
 dist/
 build/
 .env
