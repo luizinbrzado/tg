@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getLinkDetail, retryLink, deleteLink } from '../lib/api';
 import type { LinkDetail } from '../lib/api';
 import { Badge, Card, ScoreBar, Button } from '../components/ui';

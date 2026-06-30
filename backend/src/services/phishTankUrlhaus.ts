@@ -7,6 +7,22 @@ const TTL_HOURS_PHISHTANK = 6;
 const TTL_HOURS_URLHAUS = 2;
 const REQUEST_TIMEOUT_MS = 10_000;
 
+// PhishTank anônimo: limite conservador de 1 req/20s para não ser bloqueado
+const PHISHTANK_MIN_INTERVAL_MS = 20_000;
+let lastPhishTankRequestAt = 0;
+
+async function phishTankRateLimit(): Promise<void> {
+  const elapsed = Date.now() - lastPhishTankRequestAt;
+  if (elapsed < PHISHTANK_MIN_INTERVAL_MS) {
+    await new Promise((r) => setTimeout(r, PHISHTANK_MIN_INTERVAL_MS - elapsed));
+  }
+  lastPhishTankRequestAt = Date.now();
+}
+
+export function _resetPhishTankRateLimitForTests(): void {
+  lastPhishTankRequestAt = 0;
+}
+
 export interface PhishUrlhausResult {
   score: number;
   status: 'ok' | 'unavailable';
@@ -38,6 +54,7 @@ async function setCache(fonte: string, url: string, ttlHours: number, data: unkn
 // ── PhishTank ─────────────────────────────────────────────────────────────────
 
 async function checkPhishTank(url: string): Promise<boolean> {
+  await phishTankRateLimit();
   return new Promise((resolve) => {
     const body = `url=${encodeURIComponent(url)}&format=json`;
     const req = https.request(
