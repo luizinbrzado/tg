@@ -81,29 +81,44 @@ export async function analyzeWithUrlscan(url: string): Promise<UrlscanResult> {
   if (cached) return cached;
 
   try {
-    const query = encodeURIComponent(`page.url:"${url}"`);
+    // free tier: page.url com exact match e sort customizado sao restritos ao plano pago.
+    // Estrategia: search por page.domain para achar o scan mais recente,
+    // depois retrieve do resultado completo para obter os verdicts.
+    const domain = new URL(url).hostname;
+    const query = encodeURIComponent(`page.domain:${domain}`);
+
     type SearchResponse = {
       statusCode?: number;
-      results?: { verdicts?: { overall?: { score: number; malicious: boolean; tags: string[] } } }[];
+      results?: { _id: string; result: string }[];
     };
-    const data = (await urlscanGet(
-      `/api/v1/search/?q=${query}&size=1&sort=date:desc`,
+    type ResultResponse = {
+      verdicts?: { overall?: { score: number; malicious: boolean; tags: string[] } };
+    };
+
+    const searchData = (await urlscanGet(
+      `/api/v1/search/?q=${query}&size=1`,
       env.urlscanApiKey,
     )) as SearchResponse;
 
-    if (data.statusCode === 429) {
+    if (searchData.statusCode === 429) {
       logger.warn({ url }, 'urlscan: rate limit atingido');
       return { score: 0, status: 'unavailable', rawScore: 0, malicious: false, tags: [] };
     }
 
-    const latest = data.results?.[0];
+    const latest = searchData.results?.[0];
     if (!latest) {
       const result: UrlscanResult = { score: 0, status: 'not_found', rawScore: 0, malicious: false, tags: [] };
       await setCache(url, result);
       return result;
     }
 
-    const verdict = latest.verdicts?.overall;
+    // busca o resultado completo para obter verdicts
+    const resultData = (await urlscanGet(
+      `/api/v1/result/${latest._id}/`,
+      env.urlscanApiKey,
+    )) as ResultResponse;
+
+    const verdict = resultData.verdicts?.overall;
     const rawScore = verdict?.score ?? 0;
     const result: UrlscanResult = {
       score: mapScore(rawScore),
