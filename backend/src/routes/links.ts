@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { env } from '../config/env';
+import { pool } from '../db/pool';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { createLink, findLinkBySlug } from '../services/links';
+import { getTier } from '../services/scoring';
 
 export const linksRouter = Router();
 
@@ -31,6 +33,56 @@ linksRouter.post(
       shortUrl: `${env.baseUrl}/${link.slug}`,
       urlOriginal: link.url_original,
       status: link.status,
+    });
+  }),
+);
+
+// Retorna a análise completa do link — sem redirecionar.
+// Destinado à interface do Marco 8 e ao experimento do Marco 11.
+linksRouter.get(
+  '/links/:slug',
+  asyncHandler(async (req, res) => {
+    const { slug } = req.params;
+
+    const linkResult = await pool.query(
+      'SELECT id, slug, url_original, status, score_final, composicao_score, criado_em FROM links WHERE slug = $1',
+      [slug],
+    );
+
+    if (linkResult.rows.length === 0) {
+      res.status(404).json({ error: 'Link nao encontrado' });
+      return;
+    }
+
+    const link = linkResult.rows[0];
+
+    const hopsResult = await pool.query(
+      `SELECT sequencia, url, dominio, status_http, score_parcial, analise
+       FROM hops WHERE link_id = $1 ORDER BY sequencia`,
+      [link.id],
+    );
+
+    const composicao = link.composicao_score ?? {};
+
+    res.json({
+      slug: link.slug,
+      shortUrl: `${env.baseUrl}/${link.slug}`,
+      urlOriginal: link.url_original,
+      status: link.status,
+      scoreFinal: link.score_final ?? null,
+      tier: link.score_final != null ? (composicao.tier ?? getTier(link.score_final)) : null,
+      hopCritico: composicao.hop_critico ?? null,
+      totalHops: composicao.total_hops ?? hopsResult.rows.length,
+      fontes: composicao.fontes ?? null,
+      criadoEm: link.criado_em,
+      hops: hopsResult.rows.map((h) => ({
+        sequencia: h.sequencia,
+        url: h.url,
+        dominio: h.dominio,
+        statusHttp: h.status_http,
+        scoreParcial: h.score_parcial,
+        analise: h.analise,
+      })),
     });
   }),
 );

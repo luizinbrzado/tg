@@ -44,6 +44,28 @@ describe('POST /links', () => {
   });
 });
 
+describe('GET /links/:slug (analise completa)', () => {
+  it('retorna 404 para slug inexistente', async () => {
+    const response = await request(app).get('/links/naoexiste99');
+    expect(response.status).toBe(404);
+  });
+
+  it('retorna JSON com analise do link criado', async () => {
+    const created = await request(app)
+      .post('/links')
+      .send({ url: 'https://www.exemplo.com.br/analise-test' });
+    createdSlugs.push(created.body.slug);
+
+    const response = await request(app).get(`/links/${created.body.slug}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.slug).toBe(created.body.slug);
+    expect(response.body.urlOriginal).toBe('https://www.exemplo.com.br/analise-test');
+    expect(response.body.status).toBe('pendente'); // worker ainda nao processou
+    expect(response.body.shortUrl).toContain(created.body.slug);
+  });
+});
+
 describe('GET /:slug', () => {
   it('redireciona (302) para a URL original quando o slug existe', async () => {
     const created = await request(app)

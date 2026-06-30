@@ -10,6 +10,7 @@ import { analyzeWithUrlscan } from '../services/urlscan';
 import { analyzeWithPhishTankUrlhaus } from '../services/phishTankUrlhaus';
 import { analyzeWithWhois } from '../services/whois';
 import { analyzeLexicalBR } from '../services/lexicalBR';
+import { aggregateScore } from '../services/scoring';
 
 async function analyzeHop(hop: HopResult): Promise<void> {
   // VT respeita rate limit de 15s/req; as demais fontes rodam em paralelo após ele
@@ -41,13 +42,6 @@ async function analyzeHop(hop: HopResult): Promise<void> {
   };
 }
 
-function worstOf<T extends { score: number; status: string }>(
-  arr: T[],
-  fallback: T,
-): T {
-  return arr.reduce((acc, r) => (r.score > acc.score ? r : acc), arr[0] ?? fallback);
-}
-
 export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<void> {
   const { linkId } = job.data;
   logger.info({ jobId: job.id, linkId }, 'Iniciando analise do link');
@@ -70,27 +64,13 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
 
   await persistHops(linkId, hops);
 
-  const scoreMax = hops.length > 0 ? Math.max(...hops.map((h) => h.scoreParcial)) : 0;
-  const hopCritico = hops.find((h) => h.scoreParcial === scoreMax);
-
-  type Src = { sources?: Record<string, { score: number; status: string }> };
-  const sources = hops.map((h) => (h.analise as Src)?.sources ?? {});
-
-  type SrcEntry = { score: number; status: string; [k: string]: unknown };
-  const pick = (key: string) =>
-    worstOf(sources.map((s) => s[key]).filter(Boolean) as SrcEntry[], { score: 0, status: 'ok' });
+  const agg = aggregateScore(hops);
 
   const composicao = {
-    total_hops: hops.length,
-    hop_critico: hopCritico?.sequencia ?? 0,
-    fontes: {
-      virustotal:       { ...pick('virustotal'),       max: 25 },
-      safe_browsing:    { ...pick('safe_browsing'),    max: 20 },
-      urlscan:          { ...pick('urlscan'),          max: 20 },
-      phishtank_urlhaus:{ ...pick('phishtank_urlhaus'),max: 15 },
-      whois_ssl:        { ...pick('whois_ssl'),        max: 10 },
-      lexical_br:       { ...pick('lexical_br'),       max: 15 },
-    },
+    total_hops: agg.totalHops,
+    hop_critico: agg.hopCritico,
+    tier: agg.tier,
+    fontes: agg.fontes,
   };
 
   const updateResult = await pool.query(
@@ -98,11 +78,18 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
      SET status = 'analisado', score_final = $1, composicao_score = $2
      WHERE id = $3
      RETURNING slug`,
-    [scoreMax, JSON.stringify(composicao), linkId],
+    [agg.scoreFinal, JSON.stringify(composicao), linkId],
   );
 
   logger.info(
-    { jobId: job.id, linkId, slug: updateResult.rows[0].slug, hops: hops.length, scoreMax },
+    {
+      jobId: job.id,
+      linkId,
+      slug: updateResult.rows[0].slug,
+      hops: hops.length,
+      scoreFinal: agg.scoreFinal,
+      tier: agg.tier,
+    },
     'Analise concluida',
   );
 }
