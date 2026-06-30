@@ -9,6 +9,7 @@ import { analyzeWithSafeBrowsing } from '../services/safeBrowsing';
 import { analyzeWithUrlscan } from '../services/urlscan';
 import { analyzeWithPhishTankUrlhaus } from '../services/phishTankUrlhaus';
 import { analyzeWithWhois } from '../services/whois';
+import { analyzeLexicalBR } from '../services/lexicalBR';
 
 async function analyzeHop(hop: HopResult): Promise<void> {
   // VT respeita rate limit de 15s/req; as demais fontes rodam em paralelo após ele
@@ -21,11 +22,11 @@ async function analyzeHop(hop: HopResult): Promise<void> {
     analyzeWithWhois(hop.dominio),
   ]);
 
-  // score parcial = soma das fontes, saturado em 100
-  // (lexical_br vem no Marco 6; whois_ssl cobre só WHOIS por ora)
+  const lexical = analyzeLexicalBR(hop.url);
+
   hop.scoreParcial = Math.min(
     100,
-    vt.score + gsb.score + urlscan.score + phishUrlhaus.score + whois.score,
+    vt.score + gsb.score + urlscan.score + phishUrlhaus.score + whois.score + lexical.score,
   );
 
   hop.analise = {
@@ -35,6 +36,7 @@ async function analyzeHop(hop: HopResult): Promise<void> {
       urlscan,
       phishtank_urlhaus: phishUrlhaus,
       whois_ssl: whois,
+      lexical_br: lexical,
     },
   };
 }
@@ -87,7 +89,7 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
       urlscan:          { ...pick('urlscan'),          max: 20 },
       phishtank_urlhaus:{ ...pick('phishtank_urlhaus'),max: 15 },
       whois_ssl:        { ...pick('whois_ssl'),        max: 10 },
-      lexical_br:       { score: 0,                   max: 15, status: 'pendente' },
+      lexical_br:       { ...pick('lexical_br'),       max: 15 },
     },
   };
 
