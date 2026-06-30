@@ -19,4 +19,6 @@ export const env = {
   virusTotalApiKey: process.env.VIRUSTOTAL_API_KEY ?? '',
   googleSafeBrowsingApiKey: process.env.GOOGLE_SAFE_BROWSING_API_KEY ?? '',
   urlscanApiKey: process.env.URLSCAN_API_KEY ?? '',
+  jwtSecret: process.env.JWT_SECRET ?? 'lupa-dev-secret-change-in-production',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
 };

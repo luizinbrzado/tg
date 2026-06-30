@@ -1,6 +1,7 @@
 import express, { ErrorRequestHandler } from 'express';
 import { env } from './config/env';
 import { logger } from './logger';
+import { authRouter } from './routes/auth';
 import { healthRouter } from './routes/health';
 import { linksRouter } from './routes/links';
 
@@ -8,6 +9,7 @@ export const app = express();
 
 app.use(express.json());
 app.use(healthRouter);
+app.use(authRouter);
 app.use(linksRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {

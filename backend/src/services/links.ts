@@ -16,15 +16,15 @@ export interface Link {
 const MAX_SLUG_ATTEMPTS = 5;
 const UNIQUE_VIOLATION = '23505';
 
-export async function createLink(urlOriginal: string): Promise<Link> {
+export async function createLink(urlOriginal: string, usuarioId: string | null = null): Promise<Link> {
   for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
     const slug = generateSlug();
     try {
       const result = await pool.query<Link>(
-        `INSERT INTO links (slug, url_original, status)
-         VALUES ($1, $2, 'pendente')
+        `INSERT INTO links (slug, url_original, status, usuario_id)
+         VALUES ($1, $2, 'pendente', $3)
          RETURNING *`,
-        [slug, urlOriginal],
+        [slug, urlOriginal, usuarioId],
       );
       await enqueueAnalysis(result.rows[0].id);
       return result.rows[0];

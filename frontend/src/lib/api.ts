@@ -1,0 +1,89 @@
+const BASE = '/api';
+
+function getToken(): string | null {
+  return localStorage.getItem('lupa_token');
+}
+
+function authHeaders(): HeadersInit {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+      ...init.headers,
+    },
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+
+  return res.json() as Promise<T>;
+}
+
+// ── auth ─────────────────────────────────────────────────────────────────────
+
+export async function register(email: string, senha: string, nome?: string) {
+  return request<{ token: string; email: string }>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, senha, nome }),
+  });
+}
+
+export async function login(email: string, senha: string) {
+  return request<{ token: string; email: string }>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, senha }),
+  });
+}
+
+// ── links ─────────────────────────────────────────────────────────────────────
+
+export interface LinkSummary {
+  slug: string;
+  shortUrl: string;
+  urlOriginal: string;
+  status: string;
+  scoreFinal: number | null;
+  tier: 'baixo' | 'alto' | 'critico' | null;
+  criadoEm: string;
+}
+
+export interface HopDetail {
+  sequencia: number;
+  url: string;
+  dominio: string;
+  statusHttp: number;
+  scoreParcial: number;
+  analise: {
+    sources?: Record<string, { score: number; max?: number; status: string; [k: string]: unknown }>;
+  };
+}
+
+export interface LinkDetail extends LinkSummary {
+  hopCritico: number | null;
+  totalHops: number | null;
+  fontes: Record<string, { score: number; max: number; status: string }> | null;
+  hops: HopDetail[];
+}
+
+export async function createLink(url: string): Promise<LinkSummary> {
+  return request<LinkSummary>('/links', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
+}
+
+export async function getUserLinks(): Promise<LinkSummary[]> {
+  return request<LinkSummary[]>('/user/links');
+}
+
+export async function getLinkDetail(slug: string): Promise<LinkDetail> {
+  return request<LinkDetail>(`/links/${slug}`);
+}

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { env } from '../config/env';
 import { pool } from '../db/pool';
 import { asyncHandler } from '../middleware/asyncHandler';
+import { requireAuth, optionalAuth } from '../middleware/requireAuth';
 import { createLink, findLinkBySlug } from '../services/links';
 import { getTier } from '../services/scoring';
 
@@ -18,6 +19,7 @@ function isValidHttpUrl(value: string): boolean {
 
 linksRouter.post(
   '/links',
+  optionalAuth,
   asyncHandler(async (req, res) => {
     const { url } = req.body ?? {};
 
@@ -26,7 +28,9 @@ linksRouter.post(
       return;
     }
 
-    const link = await createLink(url);
+    // usuario_id vem do token JWT se autenticado; null se anônimo
+    const usuarioId = req.user?.userId ?? null;
+    const link = await createLink(url, usuarioId);
 
     res.status(201).json({
       slug: link.slug,
@@ -34,6 +38,34 @@ linksRouter.post(
       urlOriginal: link.url_original,
       status: link.status,
     });
+  }),
+);
+
+// Retorna os links do usuário autenticado para o dashboard
+linksRouter.get(
+  '/user/links',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const result = await pool.query(
+      `SELECT slug, url_original, status, score_final, composicao_score, criado_em
+       FROM links
+       WHERE usuario_id = $1
+       ORDER BY criado_em DESC
+       LIMIT 50`,
+      [req.user!.userId],
+    );
+
+    res.json(
+      result.rows.map((l) => ({
+        slug: l.slug,
+        shortUrl: `${env.baseUrl}/${l.slug}`,
+        urlOriginal: l.url_original,
+        status: l.status,
+        scoreFinal: l.score_final,
+        tier: l.score_final != null ? getTier(l.score_final) : null,
+        criadoEm: l.criado_em,
+      })),
+    );
   }),
 );
 

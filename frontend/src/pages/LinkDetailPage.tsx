@@ -1,0 +1,190 @@
+import { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { getLinkDetail, LinkDetail } from '../lib/api';
+import { Badge, Card, ScoreBar, Button } from '../components/ui';
+
+const SOURCE_LABELS: Record<string, string> = {
+  virustotal: 'VirusTotal',
+  safe_browsing: 'Google Safe Browsing',
+  urlscan: 'urlscan.io',
+  phishtank_urlhaus: 'PhishTank / URLhaus',
+  whois_ssl: 'WHOIS / SSL',
+  lexical_br: 'Análise Léxica BR',
+};
+
+function TierBanner({ tier, score }: { tier: string | null; score: number | null }) {
+  if (!tier || score == null) return null;
+  const configs = {
+    baixo: { bg: 'bg-green-50 border-green-200', text: 'text-green-700', icon: '✅', label: 'Risco Baixo' },
+    alto: { bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-700', icon: '⚠️', label: 'Risco Alto' },
+    critico: { bg: 'bg-red-50 border-red-200', text: 'text-red-700', icon: '🚫', label: 'Risco Crítico' },
+  };
+  const c = configs[tier as keyof typeof configs];
+  if (!c) return null;
+
+  return (
+    <div className={`border rounded-xl p-4 flex items-center gap-3 ${c.bg}`}>
+      <span className="text-2xl">{c.icon}</span>
+      <div>
+        <p className={`font-semibold ${c.text}`}>{c.label}</p>
+        <p className={`text-sm ${c.text} opacity-80`}>Score: {score}/100</p>
+      </div>
+    </div>
+  );
+}
+
+export default function LinkDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [detail, setDetail] = useState<LinkDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!slug) return;
+    getLinkDetail(slug)
+      .then(setDetail)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-400">
+        Carregando análise...
+      </div>
+    );
+  }
+
+  if (error || !detail) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error || 'Link não encontrado'}</p>
+          <Link to="/dashboard"><Button variant="secondary">Voltar</Button></Link>
+        </div>
+      </div>
+    );
+  }
+
+  const tier = detail.tier as 'baixo' | 'alto' | 'critico' | null;
+
+  return (
+    <div className="min-h-screen p-4 md:p-8 max-w-3xl mx-auto">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <Link to="/dashboard">
+          <Button variant="ghost" size="sm">← Dashboard</Button>
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="text-lg">🔍</span>
+          <span className="font-semibold text-gray-700">/{detail.slug}</span>
+        </div>
+      </div>
+
+      {/* Tier banner */}
+      {detail.status === 'analisado' && (
+        <div className="mb-4">
+          <TierBanner tier={detail.tier} score={detail.scoreFinal} />
+        </div>
+      )}
+
+      {detail.status === 'pendente' && (
+        <div className="mb-4 bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-700">
+          🔄 Análise em andamento... Recarregue em alguns segundos.
+        </div>
+      )}
+
+      {/* Info do link */}
+      <Card className="p-4 mb-4">
+        <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <span className="text-gray-500">URL original</span>
+          <a href={detail.urlOriginal} target="_blank" rel="noreferrer"
+            className="text-blue-600 hover:underline truncate">{detail.urlOriginal}</a>
+          <span className="text-gray-500">URL curta</span>
+          <span className="font-mono text-gray-800">{detail.shortUrl}</span>
+          <span className="text-gray-500">Status</span>
+          <span>{detail.status}</span>
+          <span className="text-gray-500">Hops</span>
+          <span>{detail.totalHops ?? '—'}</span>
+          <span className="text-gray-500">Hop crítico</span>
+          <span>{detail.hopCritico != null ? `#${detail.hopCritico}` : '—'}</span>
+          <span className="text-gray-500">Risco</span>
+          <Badge tier={tier} />
+        </div>
+      </Card>
+
+      {/* Fontes */}
+      {detail.fontes && (
+        <Card className="p-4 mb-4">
+          <h3 className="text-sm font-semibold text-gray-700 mb-3">Composição do score</h3>
+          <div className="flex flex-col gap-3">
+            {Object.entries(detail.fontes).map(([key, fonte]) => (
+              <div key={key}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-gray-600">{SOURCE_LABELS[key] ?? key}</span>
+                  <span className={`font-medium ${fonte.score > 0 ? 'text-red-500' : 'text-gray-400'}`}>
+                    {fonte.status === 'pendente' ? 'pendente' : fonte.status}
+                  </span>
+                </div>
+                <ScoreBar score={fonte.score} max={fonte.max} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Cadeia de hops */}
+      {detail.hops.length > 0 && (
+        <Card className="p-4">
+          <h3 className="text-sm font-semibold text-gray-700 mb-3">Cadeia de redirecionamentos</h3>
+          <div className="flex flex-col gap-3">
+            {detail.hops.map((hop) => {
+              const isRedirect = hop.statusHttp >= 300 && hop.statusHttp < 400;
+              const isCritical = hop.sequencia === detail.hopCritico;
+              return (
+                <div
+                  key={hop.sequencia}
+                  className={`border rounded-lg p-3 text-sm ${
+                    isCritical ? 'border-red-200 bg-red-50' : 'border-gray-100'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`shrink-0 text-xs font-mono px-1.5 py-0.5 rounded ${
+                        isRedirect ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'
+                      }`}>
+                        {hop.statusHttp}
+                      </span>
+                      <span className="text-gray-600 truncate text-xs">{hop.url}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isCritical && (
+                        <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded">crítico</span>
+                      )}
+                      <span className={`text-xs font-medium ${hop.scoreParcial > 0 ? 'text-red-500' : 'text-gray-400'}`}>
+                        {hop.scoreParcial}/100
+                      </span>
+                    </div>
+                  </div>
+
+                  {hop.analise?.sources && (
+                    <div className="grid grid-cols-3 gap-x-4 gap-y-0.5 text-xs text-gray-500">
+                      {Object.entries(hop.analise.sources).map(([src, val]) => (
+                        <span key={src}>
+                          {SOURCE_LABELS[src]?.split(' ')[0] ?? src}: {' '}
+                          <span className={val.score > 0 ? 'text-red-500 font-medium' : ''}>
+                            {val.score}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
