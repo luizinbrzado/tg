@@ -50,6 +50,7 @@ export interface LinkSummary {
   shortUrl: string;
   urlOriginal: string;
   status: string;
+  erroMensagem: string | null;
   scoreFinal: number | null;
   tier: 'baixo' | 'alto' | 'critico' | null;
   criadoEm: string;
@@ -64,6 +65,14 @@ export interface HopDetail {
   analise: {
     sources?: Record<string, { score: number; max?: number; status: string; [k: string]: unknown }>;
   };
+}
+
+export async function retryLink(slug: string): Promise<void> {
+  await request(`/links/${slug}/retry`, { method: 'POST' });
+}
+
+export async function deleteLink(slug: string): Promise<void> {
+  await request(`/links/${slug}`, { method: 'DELETE' });
 }
 
 export interface LinkDetail extends LinkSummary {

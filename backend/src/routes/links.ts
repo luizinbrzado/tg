@@ -4,6 +4,7 @@ import { pool } from '../db/pool';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requireAuth, optionalAuth } from '../middleware/requireAuth';
 import { createLink, findLinkBySlug } from '../services/links';
+import { enqueueAnalysis } from '../queues/analysisQueue';
 import { getTier } from '../services/scoring';
 
 export const linksRouter = Router();
@@ -47,7 +48,7 @@ linksRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const result = await pool.query(
-      `SELECT slug, url_original, status, score_final, composicao_score, criado_em
+      `SELECT slug, url_original, status, score_final, composicao_score, criado_em, erro_mensagem
        FROM links
        WHERE usuario_id = $1
        ORDER BY criado_em DESC
@@ -61,6 +62,7 @@ linksRouter.get(
         shortUrl: `${env.baseUrl}/${l.slug}`,
         urlOriginal: l.url_original,
         status: l.status,
+        erroMensagem: l.erro_mensagem ?? null,
         scoreFinal: l.score_final,
         tier: l.score_final != null ? getTier(l.score_final) : null,
         criadoEm: l.criado_em,
@@ -101,6 +103,7 @@ linksRouter.get(
       shortUrl: `${env.baseUrl}/${link.slug}`,
       urlOriginal: link.url_original,
       status: link.status,
+      erroMensagem: link.erro_mensagem ?? null,
       scoreFinal: link.score_final ?? null,
       tier: link.score_final != null ? (composicao.tier ?? getTier(link.score_final)) : null,
       hopCritico: composicao.hop_critico ?? null,
@@ -116,6 +119,67 @@ linksRouter.get(
         analise: h.analise,
       })),
     });
+  }),
+);
+
+// Reanalisa um link com erro ou já analisado (cria novo job e reseta status)
+linksRouter.post(
+  '/links/:slug/retry',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const result = await pool.query<{ id: string; usuario_id: string }>(
+      'SELECT id, usuario_id FROM links WHERE slug = $1',
+      [req.params.slug],
+    );
+
+    if (!result.rows.length) {
+      res.status(404).json({ error: 'Link nao encontrado' });
+      return;
+    }
+
+    const link = result.rows[0];
+    if (link.usuario_id !== req.user!.userId) {
+      res.status(403).json({ error: 'Sem permissao para reanalisar este link' });
+      return;
+    }
+
+    // Limpa hops anteriores e reseta o status
+    await pool.query('DELETE FROM hops WHERE link_id = $1', [link.id]);
+    await pool.query(
+      "UPDATE links SET status = 'pendente', score_final = NULL, composicao_score = NULL, erro_mensagem = NULL WHERE id = $1",
+      [link.id],
+    );
+
+    await enqueueAnalysis(link.id);
+
+    res.json({ message: 'Reanalise enfileirada com sucesso' });
+  }),
+);
+
+// Remove o link e todos os dados associados (hops, analises, etc.)
+linksRouter.delete(
+  '/links/:slug',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const result = await pool.query<{ id: string; usuario_id: string }>(
+      'SELECT id, usuario_id FROM links WHERE slug = $1',
+      [req.params.slug],
+    );
+
+    if (!result.rows.length) {
+      res.status(404).json({ error: 'Link nao encontrado' });
+      return;
+    }
+
+    const link = result.rows[0];
+    if (link.usuario_id !== req.user!.userId) {
+      res.status(403).json({ error: 'Sem permissao para remover este link' });
+      return;
+    }
+
+    await pool.query('DELETE FROM links WHERE id = $1', [link.id]);
+
+    res.status(204).end();
   }),
 );
 

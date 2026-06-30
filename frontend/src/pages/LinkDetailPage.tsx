@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getLinkDetail } from '../lib/api';
+import { getLinkDetail, retryLink, deleteLink } from '../lib/api';
 import type { LinkDetail } from '../lib/api';
 import { Badge, Card, ScoreBar, Button } from '../components/ui';
 
@@ -36,9 +36,12 @@ function TierBanner({ tier, score }: { tier: string | null; score: number | null
 
 export default function LinkDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const [detail, setDetail] = useState<LinkDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retrying, setRetrying] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -47,6 +50,32 @@ export default function LinkDetailPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  async function handleRetry() {
+    if (!slug) return;
+    setRetrying(true);
+    try {
+      await retryLink(slug);
+      const updated = await getLinkDetail(slug);
+      setDetail(updated);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro ao reanalisar');
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!slug || !confirm('Remover este link permanentemente?')) return;
+    setDeleting(true);
+    try {
+      await deleteLink(slug);
+      navigate('/dashboard');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro ao remover');
+      setDeleting(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -86,6 +115,38 @@ export default function LinkDetailPage() {
       {detail.status === 'analisado' && (
         <div className="mb-4">
           <TierBanner tier={detail.tier} score={detail.scoreFinal} />
+        </div>
+      )}
+
+      {detail.status === 'erro' && (
+        <div className="mb-4 bg-red-50 border border-red-200 rounded-xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl shrink-0">⚠️</span>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-red-700 mb-1">Análise falhou</p>
+              <p className="text-sm text-red-600 mb-3">
+                {detail.erroMensagem ?? 'Ocorreu um erro inesperado durante a análise.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={retrying}
+                  onClick={handleRetry}
+                >
+                  🔄 Tentar novamente
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  loading={deleting}
+                  onClick={handleDelete}
+                >
+                  🗑️ Remover link
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

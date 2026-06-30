@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { createLink, getUserLinks, LinkSummary } from '../lib/api';
+import { createLink, getUserLinks, deleteLink } from '../lib/api';
+import type { LinkSummary } from '../lib/api';
 import { clearSession, getEmail } from '../lib/auth';
 import { Button, Card, Input, Badge } from '../components/ui';
 
@@ -141,6 +142,19 @@ export default function DashboardPage() {
                   }`}>
                     {link.status}
                   </span>
+                  {link.status === 'erro' && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={async () => {
+                        if (!confirm('Remover este link?')) return;
+                        await deleteLink(link.slug);
+                        setLinks((prev) => prev.filter((l) => l.slug !== link.slug));
+                      }}
+                    >
+                      Remover
+                    </Button>
+                  )}
                   <Link to={`/links/${link.slug}`}>
                     <Button variant="ghost" size="sm">Detalhes</Button>
                   </Link>

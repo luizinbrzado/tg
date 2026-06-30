@@ -5,6 +5,16 @@ import { logger } from '../logger';
 import { AnalysisJobData } from '../queues/analysisQueue';
 import { processAnalysisJob } from './processor';
 
+function humanizeError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes('Timeout') || msg.includes('timeout')) return 'A URL não respondeu dentro do prazo (timeout)';
+  if (msg.includes('ECONNREFUSED')) return 'Conexão recusada pelo servidor';
+  if (msg.includes('ENOTFOUND') || msg.includes('getaddrinfo')) return 'Domínio não encontrado (DNS)';
+  if (msg.includes('ECONNRESET')) return 'Conexão encerrada inesperadamente';
+  if (msg.includes('Link nao encontrado')) return 'Link removido antes de ser analisado';
+  return `Erro durante a análise: ${msg.slice(0, 120)}`;
+}
+
 const redisUrl = new URL(process.env.REDIS_URL!);
 const connection = {
   host: redisUrl.hostname,
@@ -23,13 +33,15 @@ worker.on('completed', (job) => {
 worker.on('failed', (job, err) => {
   logger.error({ jobId: job?.id, linkId: job?.data.linkId, err }, 'Job falhou');
 
-  // Atualiza o status para 'erro' quando o job esgotou todas as tentativas,
-  // evitando que o link fique eternamente em 'pendente' na UI.
+  // Após esgotar todas as tentativas, marca o link como 'erro' e persiste o motivo
+  // para que a UI exiba uma mensagem útil ao usuário.
   if (job && (job.attemptsMade ?? 0) >= (job.opts?.attempts ?? 1)) {
+    const motivo = humanizeError(err);
     pool
-      .query("UPDATE links SET status = 'erro' WHERE id = $1 AND status = 'pendente'", [
-        job.data.linkId,
-      ])
+      .query(
+        "UPDATE links SET status = 'erro', erro_mensagem = $2 WHERE id = $1 AND status = 'pendente'",
+        [job.data.linkId, motivo],
+      )
       .catch((e) => logger.error({ linkId: job.data.linkId, e }, 'Falha ao atualizar status para erro'));
   }
 });
