@@ -15,32 +15,23 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const email = getEmail();
 
+  // Carga inicial
   useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      const data = await getUserLinks().catch(() => [] as LinkSummary[]);
-      if (!cancelled) {
-        setLinks(data);
-        setFetching(false);
-      }
-      return data;
-    }
-
-    load().then((data) => {
-      if (!data.some((l) => l.status === 'pendente')) return;
-
-      // Atualiza a lista a cada 8s enquanto houver links pendentes
-      const interval = setInterval(async () => {
-        const updated = await load();
-        if (!updated.some((l) => l.status === 'pendente')) clearInterval(interval);
-      }, 8000);
-
-      return () => clearInterval(interval);
-    });
-
-    return () => { cancelled = true; };
+    getUserLinks()
+      .then(setLinks)
+      .catch(() => {})
+      .finally(() => setFetching(false));
   }, []);
+
+  // Polling: ativo sempre que houver links pendentes na lista
+  const hasPending = links.some((l) => l.status === 'pendente');
+  useEffect(() => {
+    if (!hasPending) return;
+    const interval = setInterval(() => {
+      getUserLinks().then(setLinks).catch(() => {});
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [hasPending]);
 
   function logout() {
     clearSession();
