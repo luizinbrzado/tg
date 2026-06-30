@@ -67,7 +67,7 @@ describe('GET /links/:slug (analise completa)', () => {
 });
 
 describe('GET /:slug', () => {
-  it('redireciona (302) para a URL original quando o slug existe', async () => {
+  it('redireciona (302) para a tela de preview no frontend quando o slug existe', async () => {
     const created = await request(app)
       .post('/links')
       .send({ url: 'https://www.exemplo.com.br/outra-pagina' });
@@ -76,12 +76,13 @@ describe('GET /:slug', () => {
     const response = await request(app).get(`/${created.body.slug}`);
 
     expect(response.status).toBe(302);
-    expect(response.headers.location).toBe('https://www.exemplo.com.br/outra-pagina');
+    expect(response.headers.location).toContain(`/preview/${created.body.slug}`);
   });
 
-  it('retorna 404 quando o slug nao existe', async () => {
+  it('redireciona para /preview/nao-encontrado quando o slug nao existe', async () => {
     const response = await request(app).get('/slug-que-nao-existe');
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toContain('/preview/nao-encontrado');
   });
 });

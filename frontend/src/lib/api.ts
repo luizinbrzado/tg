@@ -71,6 +71,16 @@ export interface HopDetail {
   };
 }
 
+export async function logEvent(
+  slug: string,
+  tipo: 'clique_prosseguir' | 'clique_voltar' | 'clique_denunciar',
+): Promise<void> {
+  await request(`/links/${slug}/event`, {
+    method: 'POST',
+    body: JSON.stringify({ tipo }),
+  });
+}
+
 export async function retryLink(slug: string): Promise<void> {
   await request(`/links/${slug}/retry`, { method: 'POST' });
 }

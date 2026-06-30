@@ -7,6 +7,11 @@ import { analysisQueue, AnalysisJobData } from '../src/queues/analysisQueue';
 import { processAnalysisJob } from '../src/worker/processor';
 import * as redirects from '../src/services/redirects';
 import * as vt from '../src/services/virusTotal';
+import * as gsb from '../src/services/safeBrowsing';
+import * as urlscanSvc from '../src/services/urlscan';
+import * as phish from '../src/services/phishTankUrlhaus';
+import * as whoisSvc from '../src/services/whois';
+import * as lexical from '../src/services/lexicalBR';
 
 const MOCK_HOPS: redirects.HopResult[] = [
   { sequencia: 0, url: 'https://www.exemplo.com.br/worker-test', dominio: 'www.exemplo.com.br', statusHttp: 301, scoreParcial: 0 },
@@ -15,9 +20,12 @@ const MOCK_HOPS: redirects.HopResult[] = [
 
 beforeAll(() => {
   jest.spyOn(redirects, 'followRedirects').mockResolvedValue(MOCK_HOPS);
-  jest.spyOn(vt, 'analyzeWithVirusTotal').mockResolvedValue({
-    score: 5, status: 'ok', malicious: 2, suspicious: 0, total: 70,
-  });
+  jest.spyOn(vt, 'analyzeWithVirusTotal').mockResolvedValue({ score: 5, status: 'ok', malicious: 2, suspicious: 0, total: 70 });
+  jest.spyOn(gsb, 'analyzeWithSafeBrowsing').mockResolvedValue({ score: 0, status: 'ok', threats: [] });
+  jest.spyOn(urlscanSvc, 'analyzeWithUrlscan').mockResolvedValue({ score: 0, status: 'ok', rawScore: 0, malicious: false, tags: [] });
+  jest.spyOn(phish, 'analyzeWithPhishTankUrlhaus').mockResolvedValue({ score: 0, status: 'ok', phishTankFound: false, urlhausStatus: null });
+  jest.spyOn(whoisSvc, 'analyzeWithWhois').mockResolvedValue({ score: 0, status: 'ok', domainAgeDays: 365, createdAt: null });
+  jest.spyOn(lexical, 'analyzeLexicalBR').mockReturnValue({ score: 0, status: 'ok', signals: [] });
 });
 
 function makeJob(data: AnalysisJobData): Job<AnalysisJobData> {

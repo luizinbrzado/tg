@@ -183,16 +183,48 @@ linksRouter.delete(
   }),
 );
 
+// Evento anônimo de navegação na tela de preview (prosseguir / voltar / denunciar)
+linksRouter.post(
+  '/links/:slug/event',
+  asyncHandler(async (req, res) => {
+    const { tipo } = req.body ?? {};
+    const allowed = ['clique_prosseguir', 'clique_voltar', 'clique_denunciar'];
+
+    if (!allowed.includes(tipo)) {
+      res.status(400).json({ error: 'Tipo de evento invalido' });
+      return;
+    }
+
+    const linkResult = await pool.query<{ id: string }>(
+      'SELECT id FROM links WHERE slug = $1',
+      [req.params.slug],
+    );
+
+    if (!linkResult.rows.length) {
+      res.status(404).json({ error: 'Link nao encontrado' });
+      return;
+    }
+
+    await pool.query(
+      'INSERT INTO analises (link_id, tipo) VALUES ($1, $2)',
+      [linkResult.rows[0].id, tipo],
+    );
+
+    res.status(201).end();
+  }),
+);
+
+// Visitante acessa o link encurtado → vai para a tela de preview no frontend
 linksRouter.get(
   '/:slug',
   asyncHandler(async (req, res) => {
     const link = await findLinkBySlug(req.params.slug);
 
     if (!link) {
-      res.status(404).json({ error: 'Link nao encontrado' });
+      res.redirect(302, `${env.frontendUrl}/preview/nao-encontrado`);
       return;
     }
 
-    res.redirect(302, link.url_original);
+    res.redirect(302, `${env.frontendUrl}/preview/${req.params.slug}`);
   }),
 );

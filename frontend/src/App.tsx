@@ -3,6 +3,7 @@ import { isLoggedIn } from './lib/auth';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
 import LinkDetailPage from './pages/LinkDetailPage';
+import PreviewPage from './pages/PreviewPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return isLoggedIn() ? <>{children}</> : <Navigate to="/" replace />;
@@ -29,6 +30,8 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        {/* Rota pública — visitante clicando no link encurtado */}
+        <Route path="/preview/:slug" element={<PreviewPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

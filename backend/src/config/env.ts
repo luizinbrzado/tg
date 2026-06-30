@@ -21,4 +21,5 @@ export const env = {
   urlscanApiKey: process.env.URLSCAN_API_KEY ?? '',
   jwtSecret: process.env.JWT_SECRET ?? 'lupa-dev-secret-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+  frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
 };
