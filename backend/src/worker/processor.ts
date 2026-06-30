@@ -4,17 +4,46 @@ import { logger } from '../logger';
 import { AnalysisJobData } from '../queues/analysisQueue';
 import { followRedirects, HopResult } from '../services/redirects';
 import { persistHops } from '../services/hops';
-import { analyzeWithVirusTotal, VtResult } from '../services/virusTotal';
+import { analyzeWithVirusTotal } from '../services/virusTotal';
+import { analyzeWithSafeBrowsing } from '../services/safeBrowsing';
+import { analyzeWithUrlscan } from '../services/urlscan';
+import { analyzeWithPhishTankUrlhaus } from '../services/phishTankUrlhaus';
+import { analyzeWithWhois } from '../services/whois';
 
 async function analyzeHop(hop: HopResult): Promise<void> {
+  // VT respeita rate limit de 15s/req; as demais fontes rodam em paralelo após ele
   const vt = await analyzeWithVirusTotal(hop.url);
 
-  hop.scoreParcial = vt.score;
+  const [gsb, urlscan, phishUrlhaus, whois] = await Promise.all([
+    analyzeWithSafeBrowsing(hop.url),
+    analyzeWithUrlscan(hop.url),
+    analyzeWithPhishTankUrlhaus(hop.url),
+    analyzeWithWhois(hop.dominio),
+  ]);
+
+  // score parcial = soma das fontes, saturado em 100
+  // (lexical_br vem no Marco 6; whois_ssl cobre só WHOIS por ora)
+  hop.scoreParcial = Math.min(
+    100,
+    vt.score + gsb.score + urlscan.score + phishUrlhaus.score + whois.score,
+  );
+
   hop.analise = {
     sources: {
       virustotal: vt,
+      safe_browsing: gsb,
+      urlscan,
+      phishtank_urlhaus: phishUrlhaus,
+      whois_ssl: whois,
     },
   };
+}
+
+function worstOf<T extends { score: number; status: string }>(
+  arr: T[],
+  fallback: T,
+): T {
+  return arr.reduce((acc, r) => (r.score > acc.score ? r : acc), arr[0] ?? fallback);
 }
 
 export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<void> {
@@ -33,7 +62,6 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
   const { url_original } = linkResult.rows[0];
   const hops = await followRedirects(url_original);
 
-  // analisa cada hop (rate limiting do VT é respeitado internamente)
   for (const hop of hops) {
     await analyzeHop(hop);
   }
@@ -43,26 +71,23 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
   const scoreMax = hops.length > 0 ? Math.max(...hops.map((h) => h.scoreParcial)) : 0;
   const hopCritico = hops.find((h) => h.scoreParcial === scoreMax);
 
-  // agrega por fonte: pega o pior resultado de cada fonte ao longo da cadeia
-  const vtScores = hops
-    .map((h) => (h.analise as { sources?: { virustotal?: VtResult } })?.sources?.virustotal)
-    .filter(Boolean) as VtResult[];
+  type Src = { sources?: Record<string, { score: number; status: string }> };
+  const sources = hops.map((h) => (h.analise as Src)?.sources ?? {});
 
-  const vtWorst = vtScores.reduce(
-    (acc, r) => (r.score > acc.score ? r : acc),
-    vtScores[0] ?? { score: 0, status: 'unavailable' as const, malicious: 0, suspicious: 0, total: 0 },
-  );
+  type SrcEntry = { score: number; status: string; [k: string]: unknown };
+  const pick = (key: string) =>
+    worstOf(sources.map((s) => s[key]).filter(Boolean) as SrcEntry[], { score: 0, status: 'ok' });
 
   const composicao = {
     total_hops: hops.length,
     hop_critico: hopCritico?.sequencia ?? 0,
     fontes: {
-      virustotal: { score: vtWorst.score, max: 25, status: vtWorst.status },
-      safe_browsing: { score: 0, max: 20, status: 'pendente' },
-      urlscan: { score: 0, max: 20, status: 'pendente' },
-      phishtank_urlhaus: { score: 0, max: 15, status: 'pendente' },
-      lexical_br: { score: 0, max: 15, status: 'pendente' },
-      whois_ssl: { score: 0, max: 10, status: 'pendente' },
+      virustotal:       { ...pick('virustotal'),       max: 25 },
+      safe_browsing:    { ...pick('safe_browsing'),    max: 20 },
+      urlscan:          { ...pick('urlscan'),          max: 20 },
+      phishtank_urlhaus:{ ...pick('phishtank_urlhaus'),max: 15 },
+      whois_ssl:        { ...pick('whois_ssl'),        max: 10 },
+      lexical_br:       { score: 0,                   max: 15, status: 'pendente' },
     },
   };
 
@@ -75,14 +100,7 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
   );
 
   logger.info(
-    {
-      jobId: job.id,
-      linkId,
-      slug: updateResult.rows[0].slug,
-      hops: hops.length,
-      scoreMax,
-      vtScore: vtWorst.score,
-    },
+    { jobId: job.id, linkId, slug: updateResult.rows[0].slug, hops: hops.length, scoreMax },
     'Analise concluida',
   );
 }
