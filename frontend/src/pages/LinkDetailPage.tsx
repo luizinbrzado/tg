@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getLinkDetail, retryLink, deleteLink } from '../lib/api';
 import type { LinkDetail } from '../lib/api';
-import { Badge, Card, ScoreBar, Button } from '../components/ui';
+import { Badge, Card, ScoreBar, Button, CopyButton } from '../components/ui';
 
 const SOURCE_LABELS: Record<string, string> = {
   virustotal: 'VirusTotal',
@@ -193,7 +193,10 @@ export default function LinkDetailPage() {
           <a href={detail.urlOriginal} target="_blank" rel="noreferrer"
             className="text-blue-600 hover:underline truncate">{detail.urlOriginal}</a>
           <span className="text-gray-500">URL curta</span>
-          <span className="font-mono text-gray-800">{detail.shortUrl}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-gray-800">{detail.shortUrl}</span>
+            <CopyButton text={detail.shortUrl} />
+          </div>
           <span className="text-gray-500">Status</span>
           <span>{detail.status}</span>
           <span className="text-gray-500">Hops</span>

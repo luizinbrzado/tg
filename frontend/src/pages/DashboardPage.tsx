@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { createLink, getUserLinks, deleteLink } from '../lib/api';
 import type { LinkSummary } from '../lib/api';
 import { clearSession, getEmail } from '../lib/auth';
-import { Button, Card, Input, Badge } from '../components/ui';
+import { Button, Card, Input, Badge, CopyButton } from '../components/ui';
 
 export default function DashboardPage() {
   const [url, setUrl] = useState('');
@@ -145,6 +145,7 @@ export default function DashboardPage() {
                     <code className="text-sm font-medium text-blue-600">
                       /{link.slug}
                     </code>
+                    <CopyButton text={link.shortUrl} />
                     <Badge tier={link.tier} />
                     {link.scoreFinal != null && (
                       <span className="text-xs text-gray-400">score {link.scoreFinal}/100</span>

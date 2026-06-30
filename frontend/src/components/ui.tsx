@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -99,6 +100,33 @@ export function Badge({ tier }: { tier: 'baixo' | 'alto' | 'critico' | null }) {
     >
       {tier.toUpperCase()}
     </span>
+  );
+}
+
+export function CopyButton({ text, className }: { text: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  function handleCopy() {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  return (
+    <button
+      onClick={handleCopy}
+      title="Copiar link"
+      className={cn(
+        'inline-flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors cursor-pointer',
+        copied
+          ? 'bg-green-100 text-green-600'
+          : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700',
+        className,
+      )}
+    >
+      {copied ? '✓ Copiado' : '⎘ Copiar'}
+    </button>
   );
 }
 
