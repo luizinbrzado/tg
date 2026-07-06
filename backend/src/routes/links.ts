@@ -3,8 +3,7 @@ import { env } from '../config/env';
 import { pool } from '../db/pool';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requireAuth, optionalAuth } from '../middleware/requireAuth';
-import { createLink, findLinkBySlug } from '../services/links';
-import { enqueueAnalysis } from '../queues/analysisQueue';
+import { createLink, findLinkBySlug, resetAndReanalyze } from '../services/links';
 import { getTier } from '../services/scoring';
 
 export const linksRouter = Router();
@@ -143,14 +142,7 @@ linksRouter.post(
       return;
     }
 
-    // Limpa hops anteriores e reseta o status
-    await pool.query('DELETE FROM hops WHERE link_id = $1', [link.id]);
-    await pool.query(
-      "UPDATE links SET status = 'pendente', score_final = NULL, composicao_score = NULL, erro_mensagem = NULL WHERE id = $1",
-      [link.id],
-    );
-
-    await enqueueAnalysis(link.id);
+    await resetAndReanalyze(link.id);
 
     res.json({ message: 'Reanalise enfileirada com sucesso' });
   }),

@@ -47,3 +47,15 @@ export async function findLinkBySlug(slug: string): Promise<Link | null> {
   const result = await pool.query<Link>('SELECT * FROM links WHERE slug = $1', [slug]);
   return result.rows[0] ?? null;
 }
+
+export async function resetAndReanalyze(linkId: string): Promise<void> {
+  await pool.query('DELETE FROM hops WHERE link_id = $1', [linkId]);
+  await pool.query(
+    `UPDATE links
+     SET status = 'pendente', score_final = NULL, composicao_score = NULL,
+         erro_mensagem = NULL, analisado_em = NULL
+     WHERE id = $1`,
+    [linkId],
+  );
+  await enqueueAnalysis(linkId);
+}

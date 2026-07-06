@@ -4,6 +4,7 @@ import { pool } from '../db/pool';
 import { logger } from '../logger';
 import { AnalysisJobData } from '../queues/analysisQueue';
 import { processAnalysisJob } from './processor';
+import { startReanalysisScheduler } from './reanalysis';
 
 function humanizeError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
@@ -47,6 +48,8 @@ worker.on('failed', (job, err) => {
 });
 
 logger.info('Worker de analise iniciado, aguardando jobs...');
+
+startReanalysisScheduler();
 
 async function shutdown(): Promise<void> {
   logger.info('Encerrando worker...');
