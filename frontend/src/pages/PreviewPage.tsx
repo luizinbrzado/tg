@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getLinkDetail, logEvent } from '../lib/api';
-import type { LinkDetail } from '../lib/api';
+import type { LinkDetail, HopDetail } from '../lib/api';
 import { Button, Card, ScoreBar } from '../components/ui';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -9,9 +9,94 @@ const SOURCE_LABELS: Record<string, string> = {
   safe_browsing: 'Google Safe Browsing',
   urlscan: 'urlscan.io',
   phishtank_urlhaus: 'PhishTank / URLhaus',
-  whois_ssl: 'WHOIS',
+  whois_ssl: 'WHOIS / SSL',
   lexical_br: 'Análise Léxica BR',
 };
+
+const ALERT_MESSAGES: Record<string, string> = {
+  virustotal: 'Detectada por motores antivírus',
+  safe_browsing: 'Presente na lista de sites perigosos do Google',
+  urlscan: 'Comportamento suspeito em análise de sandbox',
+  phishtank_urlhaus: 'URL listada em base comunitária de phishing',
+  whois_ssl: 'Domínio recentemente registrado ou certificado SSL inválido',
+  lexical_br: 'Padrões de golpe brasileiro detectados na URL',
+};
+
+// ── Cadeia de redirecionamentos ───────────────────────────────────────────────
+
+function HopChain({ hops, hopCritico }: { hops: HopDetail[]; hopCritico: number | null }) {
+  if (!hops || hops.length === 0) return null;
+  return (
+    <div className="mb-4">
+      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+        Cadeia de redirecionamentos
+      </p>
+      <div className="flex flex-col gap-1">
+        {hops.map((hop) => {
+          const isWorst = hopCritico === hop.sequencia && hop.scoreParcial > 0;
+          const isRedirect = hop.statusHttp >= 300 && hop.statusHttp < 400;
+          let hostname = hop.url;
+          try { hostname = new URL(hop.url).hostname; } catch { /* keep raw */ }
+          return (
+            <div
+              key={hop.sequencia}
+              className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] ${
+                isWorst ? 'bg-red-50 border border-red-100' : 'bg-gray-50'
+              }`}
+            >
+              <span className="text-gray-300 shrink-0">→</span>
+              <span className="truncate flex-1 font-mono text-gray-500">{hostname}</span>
+              <span className={`shrink-0 px-1 rounded text-[10px] font-mono ${
+                isRedirect ? 'text-yellow-600 bg-yellow-50' : 'text-gray-400'
+              }`}>
+                {hop.statusHttp}
+              </span>
+              <span className={`shrink-0 tabular-nums font-medium w-10 text-right ${
+                hop.scoreParcial > 0 ? 'text-red-500' : 'text-gray-300'
+              }`}>
+                {hop.scoreParcial}/100
+              </span>
+              {isWorst && <span className="text-[9px] text-red-400 shrink-0 font-bold">▲</span>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Alertas textuais por fonte ────────────────────────────────────────────────
+
+function AlertList({
+  fontes,
+  variant,
+}: {
+  fontes: LinkDetail['fontes'];
+  variant: 'alto' | 'critico';
+}) {
+  if (!fontes) return null;
+  const active = Object.entries(fontes).filter(([, f]) => f.score > 0);
+  if (active.length === 0) return null;
+
+  const c = variant === 'critico'
+    ? { bg: 'bg-red-100', icon: 'text-red-500', label: 'text-red-800', desc: 'text-red-700', score: 'text-red-600', iconChar: '✕' }
+    : { bg: 'bg-yellow-100', icon: 'text-yellow-600', label: 'text-yellow-800', desc: 'text-yellow-700', score: 'text-yellow-600', iconChar: '⚠' };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {active.map(([key, fonte]) => (
+        <div key={key} className={`rounded-lg px-3 py-2 flex items-start gap-2 ${c.bg}`}>
+          <span className={`${c.icon} text-sm shrink-0 mt-0.5`}>{c.iconChar}</span>
+          <div className="flex-1 min-w-0">
+            <p className={`text-xs font-medium ${c.label}`}>{SOURCE_LABELS[key] ?? key}</p>
+            <p className={`text-xs ${c.desc} opacity-80`}>{ALERT_MESSAGES[key]}</p>
+          </div>
+          <span className={`text-xs font-medium shrink-0 ${c.score}`}>{fonte.score}/{fonte.max}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // ── Tela: análise pendente ────────────────────────────────────────────────────
 
@@ -81,7 +166,22 @@ function LowRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
         </div>
       </Card>
 
-      {detail.fontes && (
+      {detail.hops.length > 0 && (
+        <Card className="p-4 mb-4">
+          <HopChain hops={detail.hops} hopCritico={detail.hopCritico} />
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Fontes consultadas</p>
+          <div className="flex flex-col gap-2">
+            {detail.fontes && Object.entries(detail.fontes).map(([key, fonte]) => (
+              <div key={key} className="flex items-center gap-3">
+                <span className="text-xs text-gray-500 w-36 shrink-0">{SOURCE_LABELS[key] ?? key}</span>
+                <ScoreBar score={fonte.score} max={fonte.max} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {!detail.hops.length && detail.fontes && (
         <Card className="p-4 mb-6">
           <p className="text-xs font-medium text-gray-500 mb-3 uppercase tracking-wide">Fontes consultadas</p>
           <div className="flex flex-col gap-2">
@@ -115,7 +215,7 @@ function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
   onProceed: () => void;
   onBack: () => void;
 }) {
-  const [countdown, setCountdown] = useState(3);
+  const [countdown, setCountdown] = useState(5);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -145,19 +245,13 @@ function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
           </div>
         </div>
 
-        {detail.fontes && (
-          <div className="flex flex-col gap-2">
-            {Object.entries(detail.fontes)
-              .filter(([, f]) => f.score > 0)
-              .map(([key, fonte]) => (
-                <div key={key} className="bg-yellow-100 rounded-lg px-3 py-2 flex items-center gap-2">
-                  <span className="text-yellow-600 text-sm">⚠</span>
-                  <span className="text-xs text-yellow-800 flex-1">{SOURCE_LABELS[key] ?? key}</span>
-                  <span className="text-xs font-medium text-yellow-700">{fonte.score}/{fonte.max}</span>
-                </div>
-              ))}
+        {detail.hops.length > 0 && (
+          <div className="bg-white rounded-xl p-3 mb-4">
+            <HopChain hops={detail.hops} hopCritico={detail.hopCritico} />
           </div>
         )}
+
+        <AlertList fontes={detail.fontes} variant="alto" />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -210,19 +304,13 @@ function CriticalRiskScreen({ detail, screenshotUrl, onBack, onReport }: {
           </div>
         </div>
 
-        {detail.fontes && (
-          <div className="flex flex-col gap-2 mb-2">
-            {Object.entries(detail.fontes)
-              .filter(([, f]) => f.score > 0)
-              .map(([key, fonte]) => (
-                <div key={key} className="bg-red-100 rounded-lg px-3 py-2 flex items-center gap-2">
-                  <span className="text-red-600 text-sm">✕</span>
-                  <span className="text-xs text-red-800 flex-1">{SOURCE_LABELS[key] ?? key}</span>
-                  <span className="text-xs font-medium text-red-700">{fonte.score}/{fonte.max}</span>
-                </div>
-              ))}
+        {detail.hops.length > 0 && (
+          <div className="bg-white rounded-xl p-3 mb-4">
+            <HopChain hops={detail.hops} hopCritico={detail.hopCritico} />
           </div>
         )}
+
+        <AlertList fontes={detail.fontes} variant="critico" />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -299,18 +387,24 @@ export default function PreviewPage() {
 
   const tier = detail?.tier;
 
-  // Screenshot do hop final (destino), se disponível via urlscan
-  const screenshotUrl = detail?.hops
-    .slice()
-    .reverse()
-    .find((h) => h.statusHttp < 300)
-    ?.analise?.sources?.urlscan?.screenshotUrl as string | null | undefined;
+  // Screenshot do hop final (destino), extraída do resultado do urlscan
+  let screenshotUrl: string | null = null;
+  if (detail?.hops) {
+    for (let i = detail.hops.length - 1; i >= 0; i--) {
+      const hop = detail.hops[i];
+      if (hop.statusHttp < 300) {
+        const src = hop.analise?.sources as Record<string, Record<string, unknown>> | undefined;
+        const u = src?.urlscan?.screenshotUrl;
+        if (typeof u === 'string') screenshotUrl = u;
+        break;
+      }
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-gray-50">
-      <div className="w-full max-w-md mb-6 flex items-center justify-center gap-2 text-gray-400">
-        <span className="text-xl">🔍</span>
-        <span className="text-sm font-medium">Lupa — Verificação de Segurança</span>
+      <div className="w-full max-w-md mb-6 flex items-center justify-center">
+        <span className="text-sm font-semibold text-gray-400 tracking-wide">Lupa — Verificação de Segurança</span>
       </div>
 
       {(!detail || detail.status === 'pendente') && detail && (
@@ -340,9 +434,7 @@ export default function PreviewPage() {
         </div>
       )}
 
-      <p className="mt-8 text-xs text-gray-300">
-        Análise por Lupa — TG FATEC Indaiatuba
-      </p>
+      <p className="mt-8 text-xs text-gray-300">Lupa · FATEC Indaiatuba</p>
     </div>
   );
 }

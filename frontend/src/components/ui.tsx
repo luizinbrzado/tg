@@ -6,6 +6,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function LupaLogo({ className }: { className?: string }) {
+  return (
+    <div className={cn('flex items-center gap-2', className)}>
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <circle cx="9" cy="9" r="6" />
+        <line x1="14" y1="14" x2="20" y2="20" />
+      </svg>
+      <span className="text-lg font-bold tracking-tight">Lupa</span>
+    </div>
+  );
+}
+
 // ── Componentes base ──────────────────────────────────────────────────────────
 
 export function Button({
@@ -98,7 +110,7 @@ export function Badge({ tier }: { tier: 'baixo' | 'alto' | 'critico' | null }) {
         'bg-red-100 text-red-700': tier === 'critico',
       })}
     >
-      {tier.toUpperCase()}
+      {tier === 'baixo' ? 'Baixo' : tier === 'alto' ? 'Alto' : 'Crítico'}
     </span>
   );
 }
@@ -118,14 +130,14 @@ export function CopyButton({ text, className }: { text: string; className?: stri
       onClick={handleCopy}
       title="Copiar link"
       className={cn(
-        'inline-flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors cursor-pointer',
+        'inline-flex items-center px-2 py-1 rounded text-xs transition-colors cursor-pointer',
         copied
-          ? 'bg-green-100 text-green-600'
+          ? 'bg-green-100 text-green-700'
           : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700',
         className,
       )}
     >
-      {copied ? '✓ Copiado' : '⎘ Copiar'}
+      {copied ? '✓ Copiado' : 'Copiar'}
     </button>
   );
 }
@@ -137,14 +149,14 @@ export function ScoreBar({ score, max }: { score: number; max: number }) {
       <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
         <div
           className={cn('h-full rounded-full transition-all', {
-            'bg-green-500': pct === 0,
+            'bg-green-400': pct === 0,
             'bg-yellow-400': pct > 0 && pct < 50,
             'bg-red-500': pct >= 50,
           })}
-          style={{ width: `${pct}%` }}
+          style={{ width: `${pct || 2}%` }}
         />
       </div>
-      <span className="text-xs text-gray-500 w-10 text-right">
+      <span className="text-xs text-gray-400 w-10 text-right tabular-nums">
         {score}/{max}
       </span>
     </div>

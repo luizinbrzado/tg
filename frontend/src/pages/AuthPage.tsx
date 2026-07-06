@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { login, register } from '../lib/api';
 import { saveSession } from '../lib/auth';
-import { Button, Card, Input } from '../components/ui';
+import { Button, Card, Input, LupaLogo } from '../components/ui';
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -31,12 +31,11 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
+      <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="text-4xl mb-2">🔍</div>
-          <h1 className="text-2xl font-bold text-gray-900">Lupa</h1>
-          <p className="text-gray-500 text-sm mt-1">Encurtador de URLs com análise de segurança</p>
+          <LupaLogo className="justify-center mb-1 text-gray-800" />
+          <p className="text-gray-400 text-sm">Encurtador com análise de segurança</p>
         </div>
 
         <Card className="p-6">
@@ -48,7 +47,7 @@ export default function AuthPage() {
                 className={`flex-1 pb-3 text-sm font-medium border-b-2 transition-colors ${
                   mode === m
                     ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    : 'border-transparent text-gray-400 hover:text-gray-600'
                 }`}
               >
                 {m === 'login' ? 'Entrar' : 'Criar conta'}
@@ -84,12 +83,12 @@ export default function AuthPage() {
             />
 
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-600">
+              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {error}
-              </div>
+              </p>
             )}
 
-            <Button type="submit" loading={loading} size="lg" className="w-full mt-2">
+            <Button type="submit" loading={loading} size="lg" className="w-full mt-1">
               {mode === 'login' ? 'Entrar' : 'Criar conta'}
             </Button>
           </form>
