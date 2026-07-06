@@ -137,12 +137,19 @@ def quality_filter(row: dict) -> tuple[bool, str]:
 
     O dict 'row' deve ter os campos populados por features.compute_features():
     url, domain, tld.
+
+    URLs com source='urlscan' já foram verificadas pelo URLScan como phishing
+    com contexto BR (page.country:BR ou page.domain:*.br), então R4-R6
+    (hospedagens genéricas) não se aplicam — o sinal de qualidade vem do
+    verdict externo, não do domínio.
     """
     url = row.get("url", "")
+    source = (row.get("source") or "").lower()
     domain = (row.get("domain") or "").lower()
     tld = (row.get("tld") or "").lower()
     host = _host(url)
     path = _path(url)
+    urlscan_verified = (source == "urlscan")
 
     # ── R1: IP puro ──────────────────────────────────────────────────────────
     if _IP_RE.match(host):
@@ -161,6 +168,8 @@ def quality_filter(row: dict) -> tuple[bool, str]:
         prefix = host[: -len(".github.io")]
         if _brand_in(prefix):
             return True, f"github_io_brand:{prefix}"
+        if urlscan_verified:
+            return True, "urlscan_verified_hosting"
         return False, "github_io_no_brand"
 
     # ── R5/A5: plataformas genéricas ─────────────────────────────────────────
@@ -169,6 +178,8 @@ def quality_filter(row: dict) -> tuple[bool, str]:
             prefix = _platform_prefix(host, platform)
             if _brand_in(prefix) or any(kw in prefix for kw in _BR_DOMAIN_KW):
                 return True, f"hosting_br_subdomain:{host}"
+            if urlscan_verified:
+                return True, "urlscan_verified_hosting"
             return False, f"generic_hosting:{platform}"
 
     # ── R6/A6: object storage ─────────────────────────────────────────────────
@@ -179,6 +190,8 @@ def quality_filter(row: dict) -> tuple[bool, str]:
             bucket = host.split(".")[0]
             if _brand_in(bucket) or any(kw in bucket for kw in _BR_DOMAIN_KW):
                 return True, f"storage_br_bucket:{bucket}"
+            if urlscan_verified:
+                return True, "urlscan_verified_hosting"
             return False, f"storage_no_br:{storage}"
 
     # ── A1: TLD .br ───────────────────────────────────────────────────────────
@@ -192,6 +205,11 @@ def quality_filter(row: dict) -> tuple[bool, str]:
     # ── A3: keyword financeira/gov no domínio registrado ─────────────────────
     if _kw_in_domain(domain):
         return True, f"domain_kw:{domain}"
+
+    # ── A4: URLScan confirmou phishing BR (country=BR ou domínio .br) ────────
+    # Sem sinal de BR no domínio, mas verdict externo é suficiente.
+    if urlscan_verified:
+        return True, "urlscan_verified_br"
 
     return False, "no_br_domain_signal"
 

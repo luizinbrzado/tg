@@ -9,6 +9,26 @@ Edite este arquivo para ajustar:
 """
 
 import os
+import re
+
+# ── Carrega variáveis do backend/.env (se não estiverem já no ambiente) ────────
+def _load_backend_env():
+    env_path = os.path.join(os.path.dirname(__file__), "..", "backend", ".env")
+    env_path = os.path.normpath(env_path)
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            m = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line)
+            if m:
+                key, val = m.group(1), m.group(2).strip('"').strip("'")
+                if key not in os.environ:
+                    os.environ[key] = val
+
+_load_backend_env()
 
 # ── Caminhos ───────────────────────────────────────────────────────────────────
 # Ajuste se a mestra v2 estiver em local diferente
@@ -21,9 +41,9 @@ SAFERNET_MANUAL_CSV = os.path.join(BASE_DIR, "safernet_manual.csv")
 # ── Targets ────────────────────────────────────────────────────────────────────
 # Reduzidos para refletir a taxa real de qualidade (~5-10% das maliciosas).
 # Rodar o pipeline em dias diferentes acumula URLs novas (feeds rodam diariamente).
-TARGET_MALICIOUS = 150  # acumulado ao longo de ~10-15 rodadas
+TARGET_MALICIOUS = 600  # acumulado em ~4-5 rodadas (~150/dia via URLScan)
 TARGET_BENIGN    = 150  # Tranco .br preenche em 1-2 rodadas
-TOTAL_TARGET     = TARGET_MALICIOUS + TARGET_BENIGN  # 300
+TOTAL_TARGET     = TARGET_MALICIOUS + TARGET_BENIGN  # 750
 
 # ── Captura HTTP ───────────────────────────────────────────────────────────────
 HTTP_TIMEOUT   = 10   # segundos por request
@@ -58,18 +78,18 @@ URLSCAN_API_KEY    = os.environ.get("URLSCAN_API_KEY", "")
 # Queries para phishing brasileiro — cada uma retorna até URLSCAN_FETCH_LIMIT URLs.
 # Resultados são deduplicados por scan ID antes de entrar no pipeline.
 URLSCAN_QUERIES = [
-    # Páginas maliciosas com TLD .br
-    "page.domain:*.br AND verdicts.overall.malicious:true",
-    # Impersonação de bancos/fintechs nacionais em qualquer domínio
-    "(page.domain:*itau* OR page.domain:*bradesco* OR page.domain:*nubank* OR page.domain:*caixa*) AND verdicts.overall.malicious:true",
-    # Keywords financeiras BR no domínio
-    "(page.domain:*pix* OR page.domain:*boleto* OR page.domain:*receita* OR page.domain:*inss* OR page.domain:*cpf*) AND verdicts.overall.malicious:true",
-    # Phishing tagueado + contexto BR (país ou TLD)
+    # Phishing tagueado com TLD .br
+    "task.tags:phishing AND page.domain:*.br",
+    # Phishing impersonando bancos/fintechs nacionais (domínio contém nome)
+    "task.tags:phishing AND (page.domain:*itau* OR page.domain:*bradesco* OR page.domain:*nubank* OR page.domain:*caixa*)",
+    # Phishing com keywords financeiras BR no domínio
+    "task.tags:phishing AND (page.domain:*pix* OR page.domain:*boleto* OR page.domain:*receita* OR page.domain:*inss* OR page.domain:*cpf*)",
+    # Phishing tagueado + país BR (hospedagem ou TLD)
     "task.tags:phishing AND (page.country:BR OR page.domain:*.br)",
 ]
 
 # ── Capacidade da mestra ────────────────────────────────────────────────────────
-MAX_MASTER_ROWS = 400  # suficiente para 150 mal + 150 ben com margem
+MAX_MASTER_ROWS = 800  # suficiente para 600 mal + 150 ben com margem
 
 # ── Marcas brasileiras (vocabulário canônico + aliases para detecção) ──────────
 BRANDS_BR = [
