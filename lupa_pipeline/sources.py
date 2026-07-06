@@ -229,7 +229,10 @@ def fetch_benign_curated() -> list[dict]:
 
 
 def fetch_all_malicious() -> list[dict]:
-    return fetch_openphish() + fetch_urlhaus() + fetch_phishtank() + fetch_safernnet()
+    results = fetch_openphish() + fetch_phishtank() + fetch_safernnet()
+    if config.URLHAUS_ENABLED:
+        results += fetch_urlhaus()
+    return results
 
 
 def fetch_all_benign() -> list[dict]:

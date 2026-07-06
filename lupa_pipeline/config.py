@@ -19,9 +19,11 @@ MASTER_XLSX = os.path.join(BASE_DIR, "Lupa-BR_Anotacao_v2_mestra.xlsx")
 SAFERNET_MANUAL_CSV = os.path.join(BASE_DIR, "safernet_manual.csv")
 
 # ── Targets ────────────────────────────────────────────────────────────────────
-TARGET_MALICIOUS = 300  # OpenPhish + URLhaus + SaferNet
-TARGET_BENIGN    = 300  # Tranco .br + benignos curados
-TOTAL_TARGET     = TARGET_MALICIOUS + TARGET_BENIGN  # 600
+# Reduzidos para refletir a taxa real de qualidade (~5-10% das maliciosas).
+# Rodar o pipeline em dias diferentes acumula URLs novas (feeds rodam diariamente).
+TARGET_MALICIOUS = 150  # acumulado ao longo de ~10-15 rodadas
+TARGET_BENIGN    = 150  # Tranco .br preenche em 1-2 rodadas
+TOTAL_TARGET     = TARGET_MALICIOUS + TARGET_BENIGN  # 300
 
 # ── Captura HTTP ───────────────────────────────────────────────────────────────
 HTTP_TIMEOUT   = 10   # segundos por request
@@ -35,15 +37,19 @@ PHISHTANK_CSV   = "http://data.phishtank.com/data/online-valid.csv"
 TRANCO_CSV_ZIP  = "https://tranco-list.eu/top-1m.csv.zip"
 SAFERNET_PORTAL = "https://www.safernet.org.br/site/indicadores"
 
-# Limites de fetch por fonte (over-fetch para compensar filtro BR)
-OPENPHISH_FETCH_LIMIT  = 5000
-URLHAUS_FETCH_LIMIT    = 5000
-PHISHTANK_FETCH_LIMIT  = 5000
-TRANCO_FETCH_LIMIT     = 50000
-SAFERNET_FETCH_LIMIT   = 200
+# URLhaus é banco de malware/botnet, não phishing — desabilitado por padrão.
+# Taxa de qualidade para o TG: 0%. Habilitar apenas para pesquisa de malware.
+URLHAUS_ENABLED = False
+
+# Limites de fetch por fonte (over-fetch para compensar filtro de qualidade ~5-10%)
+OPENPHISH_FETCH_LIMIT  = 10_000  # aumentado: ~10x mais raw para compensar filtro
+URLHAUS_FETCH_LIMIT    =  5_000  # mantido (desabilitado por padrão)
+PHISHTANK_FETCH_LIMIT  = 10_000  # aumentado
+TRANCO_FETCH_LIMIT     = 50_000
+SAFERNET_FETCH_LIMIT   =    200
 
 # ── Capacidade da mestra ────────────────────────────────────────────────────────
-MAX_MASTER_ROWS = 700  # linha máxima reservada nas abas base/anotador_1/consolidado
+MAX_MASTER_ROWS = 400  # suficiente para 150 mal + 150 ben com margem
 
 # ── Marcas brasileiras (vocabulário canônico + aliases para detecção) ──────────
 BRANDS_BR = [

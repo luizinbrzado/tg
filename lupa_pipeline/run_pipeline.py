@@ -14,7 +14,7 @@ import sys
 import time
 from collections import Counter
 
-from . import config, sources, features, capture, writer
+from . import config, sources, features, capture, writer, quality
 
 
 def _fix_console_encoding():
@@ -99,6 +99,11 @@ def run_pipeline(args):
     _fix_console_encoding()
     setup_logging(args.verbose)
     master_path = args.master_path or config.MASTER_XLSX
+
+    if args.reset_base:
+        from .reset_base import reset_base
+        reset_base(master_path)
+
     state = writer.read_master_state(master_path)
 
     print("=" * 70)
@@ -145,8 +150,16 @@ def run_pipeline(args):
     print(f"  Maliciosas BR: {len(mal_br)} (descartadas: {len(mal_fail)})")
     print(f"  Benignas BR:   {len(ben_br)} (descartadas: {len(ben_fail)})")
 
+    print("\n[4b/6] Filtro de qualidade (maliciosas)...")
+    mal_quality, mal_low_q = quality.apply_quality_filter(mal_br)
+    print(f"  Qualidade: {len(mal_quality)} | Descartadas: {len(mal_low_q)}")
+    if mal_low_q:
+        reasons = Counter(r["quality_reason"] for r in mal_low_q)
+        for reason, count in reasons.most_common():
+            print(f"    {reason}: {count}")
+
     print("\n[5/6] Balanceamento...")
-    mal_final = balance(mal_br, remaining_malicious, "Maliciosas")
+    mal_final = balance(mal_quality, remaining_malicious, "Maliciosas")
     ben_final = balance(ben_br, remaining_benign, "Benignas")
     print(f"  Maliciosas novas: {len(mal_final)} (faltavam {remaining_malicious})")
     print(f"  Benignas novas:   {len(ben_final)} (faltavam {remaining_benign})")
@@ -207,6 +220,8 @@ def main():
     parser.add_argument("--target-benign", type=int, default=config.TARGET_BENIGN)
     parser.add_argument("--skip-capture", action="store_true",
                         help="Pula captura HEAD")
+    parser.add_argument("--reset-base", action="store_true",
+                        help="Apaga dados da aba 'base' antes de rodar (recomeça do zero)")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
     run_pipeline(args)
