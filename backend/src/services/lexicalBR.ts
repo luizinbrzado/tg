@@ -26,22 +26,41 @@ interface BrandEntry {
 }
 
 const BRANDS: BrandEntry[] = [
+  // Bancos tradicionais
   { names: ['itau', 'itaú'], officialDomains: ['itau.com.br', 'itaucard.com.br', 'itaubba.com.br'] },
   { names: ['bradesco'], officialDomains: ['bradesco.com.br', 'bradescoprime.com.br'] },
   { names: ['santander'], officialDomains: ['santander.com.br'] },
   { names: ['bancodobrasil', 'bb'], officialDomains: ['bb.com.br', 'bancodobrasil.com.br'] },
   { names: ['caixa', 'cef'], officialDomains: ['caixa.gov.br', 'caixaeconomica.gov.br'] },
+  // Fintechs e bancos digitais
   { names: ['nubank'], officialDomains: ['nubank.com.br'] },
   { names: ['inter', 'bancointer'], officialDomains: ['bancointer.com.br', 'inter.co'] },
+  { names: ['c6bank', 'c6'], officialDomains: ['c6bank.com.br'] },
+  { names: ['neon', 'banconeon'], officialDomains: ['meuneon.com.br', 'neon.com.br'] },
+  { names: ['picpay'], officialDomains: ['picpay.com'] },
+  // Meios de pagamento
+  { names: ['pagseguro'], officialDomains: ['pagseguro.com.br', 'pagseguropay.com.br'] },
+  { names: ['cielo'], officialDomains: ['cielo.com.br'] },
+  // Cooperativas
+  { names: ['sicoob'], officialDomains: ['sicoob.com.br'] },
+  { names: ['sicredi'], officialDomains: ['sicredi.com.br'] },
+  // E-commerce
   { names: ['magazineluiza', 'magalu'], officialDomains: ['magazineluiza.com.br', 'magalu.com.br'] },
   { names: ['mercadolivre', 'mercadopago'], officialDomains: ['mercadolivre.com.br', 'mercadopago.com.br'] },
   { names: ['americanas'], officialDomains: ['americanas.com.br'] },
   { names: ['casasbahia'], officialDomains: ['casasbahia.com.br'] },
+  { names: ['amazon'], officialDomains: ['amazon.com.br', 'amazon.com'] },
+  { names: ['shopee'], officialDomains: ['shopee.com.br'] },
+  // Delivery
+  { names: ['ifood'], officialDomains: ['ifood.com.br'] },
+  // Governo
   { names: ['receitafederal', 'receita'], officialDomains: ['receita.fazenda.gov.br', 'gov.br'] },
   { names: ['inss'], officialDomains: ['inss.gov.br', 'meu.inss.gov.br'] },
   { names: ['detran'], officialDomains: ['detran.sp.gov.br', 'detran.rj.gov.br', 'detran.go.gov.br'] },
+  // Serviços
   { names: ['correios'], officialDomains: ['correios.com.br'] },
   { names: ['serasa'], officialDomains: ['serasa.com.br'] },
+  // Telecom
   { names: ['claro'], officialDomains: ['claro.com.br'] },
   { names: ['tim'], officialDomains: ['tim.com.br'] },
   { names: ['vivo', 'telefonica'], officialDomains: ['vivo.com.br', 'telefonica.com.br'] },
@@ -55,9 +74,19 @@ const BRANDS: BrandEntry[] = [
 // Palavras genéricas (conta, acesso, app, cadastro) foram excluídas pois
 // aparecem legitimamente em portais bancários oficiais — evita falsos positivos.
 const RISK_WORDS = [
+  // Verificação / validação
   'oficial', 'seguro', 'cliente', 'verificar', 'validar', 'confirmar',
-  'recadastrar', 'regularizar', 'bloqueado', 'atualizar', 'atualizacao',
-  'premiacao', 'credito', 'saque', 'senha', 'cpf', 'pix', 'boleto',
+  'recadastrar', 'regularizar', 'atualizar', 'atualizacao',
+  // Urgência / ameaça (Quadro 4 PTG)
+  'bloqueado', 'suspenso', 'urgente', 'prazo', 'vencimento', 'taxa', 'expirar',
+  // Documentos e dados sensíveis
+  'senha', 'cpf', 'cnpj',
+  // Golpes financeiros
+  'pix', 'boleto', 'credito', 'saque', 'extrato', 'comprovante',
+  // Benefícios / prêmios (Quadro 4 PTG)
+  'premio', 'sorteio', 'ganhe', 'gratuito', 'resgate', 'auxilio', 'beneficio',
+  // Conta / acesso
+  'recuperar', 'ativar', 'desbloqueio', 'central',
 ];
 
 // ── 3. TLDs suspeitos ────────────────────────────────────────────────────────

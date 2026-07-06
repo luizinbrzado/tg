@@ -5,23 +5,26 @@
  *  - score_final = max(score_parcial de cada hop)     → "a cadeia é tão segura
  *    quanto o elo mais fraco"
  *  - score_parcial = soma dos scores de todas as fontes, saturado em 100
- *  - Tier: baixo <40 | alto 40–85 | crítico ≥85
+ *  - Tier: baixo <50 | alto 50–79 | crítico ≥80
+ *
+ * Pesos conforme Quadro 3 do PTG:
+ *  VT=30, GSB=20, urlscan=15, phishtank/urlhaus=10, whois/ssl=10, lexical=15 → total=100
  */
 
 export type Tier = 'baixo' | 'alto' | 'critico';
 
 export const TIER_THRESHOLDS = {
-  alto: 40,
-  critico: 85,
+  alto: 50,
+  critico: 80,
 } as const;
 
 export const SOURCE_MAX: Record<string, number> = {
-  virustotal:       25,
-  safe_browsing:    20,
-  urlscan:          20,
-  phishtank_urlhaus: 15,
-  whois_ssl:        10,
-  lexical_br:       15,
+  virustotal:        30,
+  safe_browsing:     20,
+  urlscan:           15,
+  phishtank_urlhaus: 10,
+  whois_ssl:         10,
+  lexical_br:        15,
 };
 
 export function getTier(score: number): Tier {
