@@ -6,6 +6,7 @@ import csv
 import io
 import logging
 import re
+import time
 import zipfile
 from datetime import date
 
@@ -228,8 +229,79 @@ def fetch_benign_curated() -> list[dict]:
     ]
 
 
+def fetch_urlscan() -> list[dict]:
+    """Busca phishing BR via URLScan.io Search API (https://urlscan.io/docs/api/).
+
+    Executa cada query em URLSCAN_QUERIES e deduplica por scan ID.
+    API key opcional: sem ela o free tier suporta ~4-5 requests/min.
+    """
+    headers = {"User-Agent": config.HTTP_USER_AGENT, "Accept": "application/json"}
+    if config.URLSCAN_API_KEY:
+        headers["API-Key"] = config.URLSCAN_API_KEY
+
+    all_rows: list[dict] = []
+    seen_ids: set[str] = set()
+
+    for i, query in enumerate(config.URLSCAN_QUERIES):
+        if i > 0:
+            time.sleep(3)  # respeita rate limit do free tier (~20 req/min sem chave)
+        try:
+            resp = requests.get(
+                config.URLSCAN_SEARCH_URL,
+                params={"q": query, "size": config.URLSCAN_FETCH_LIMIT},
+                headers=headers,
+                timeout=30,
+            )
+            if resp.status_code == 429:
+                log.warning("urlscan: rate limit (429) — aguardando 60s e retentando")
+                time.sleep(60)
+                resp = requests.get(
+                    config.URLSCAN_SEARCH_URL,
+                    params={"q": query, "size": config.URLSCAN_FETCH_LIMIT},
+                    headers=headers,
+                    timeout=30,
+                )
+            resp.raise_for_status()
+            data = resp.json()
+        except Exception as e:
+            log.warning("urlscan: query #%d falhou: %s", i + 1, e)
+            continue
+
+        results = data.get("results", [])
+        added = 0
+        for result in results:
+            scan_id = result.get("_id", "")
+            if scan_id in seen_ids:
+                continue
+            seen_ids.add(scan_id)
+
+            # Preferir URL final da página; fallback para URL da tarefa
+            page = result.get("page", {}) or {}
+            task = result.get("task", {}) or {}
+            url = page.get("url") or task.get("url") or ""
+            url = url.strip()
+            if not url or not url.startswith(("http://", "https://")):
+                continue
+
+            task_time = task.get("time", "") or ""
+            discovery = task_time[:10] if len(task_time) >= 10 else _today_iso()
+
+            all_rows.append({
+                "url": url,
+                "source": "urlscan",
+                "source_id": f"US_{scan_id[:8]}",
+                "discovery_date": discovery,
+            })
+            added += 1
+
+        log.info("urlscan: query #%d → %d novas (total acum. %d)", i + 1, added, len(all_rows))
+
+    log.info("urlscan: %d URLs únicas de %d queries", len(all_rows), len(config.URLSCAN_QUERIES))
+    return all_rows
+
+
 def fetch_all_malicious() -> list[dict]:
-    results = fetch_openphish() + fetch_phishtank() + fetch_safernnet()
+    results = fetch_openphish() + fetch_urlscan() + fetch_safernnet()
     if config.URLHAUS_ENABLED:
         results += fetch_urlhaus()
     return results

@@ -13,7 +13,7 @@
  *   npm run dataset -- --input ../../lupa_pipeline/base_export.csv --resume
  *
  * Ground truth derivado do campo 'source' do pipeline:
- *   openphish | urlhaus | phishtank | safernet → malicioso
+ *   openphish | urlscan | urlhaus | phishtank | safernet → malicioso
  *   tranco | manual → benigno
  *
  * Auth: defina LUPA_TOKEN=<jwt> se a API exigir autenticação.
@@ -44,7 +44,7 @@ const INPUT_FILE = (() => {
 
 type GroundTruth = 'malicioso' | 'benigno';
 
-const MALICIOUS_SOURCES = new Set(['openphish', 'urlhaus', 'phishtank', 'safernet']);
+const MALICIOUS_SOURCES = new Set(['openphish', 'urlhaus', 'phishtank', 'safernet', 'urlscan']);
 const BENIGN_SOURCES    = new Set(['tranco', 'manual']);
 
 interface PipelineRow {

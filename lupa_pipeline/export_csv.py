@@ -22,7 +22,7 @@ BASE_DIR = os.path.dirname(__file__)
 DEFAULT_MASTER = os.path.join(BASE_DIR, "Lupa-BR_Anotacao_v2_mestra.xlsx")
 DEFAULT_OUTPUT = os.path.join(BASE_DIR, "base_export.csv")
 
-MALICIOUS_SOURCES = {"openphish", "urlhaus", "phishtank", "safernet"}
+MALICIOUS_SOURCES = {"openphish", "urlhaus", "phishtank", "safernet", "urlscan"}
 
 # Índice da coluna 'source' na aba base (0-based, coluna L = índice 11)
 COL_SOURCE = 11

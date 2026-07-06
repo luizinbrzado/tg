@@ -44,9 +44,29 @@ URLHAUS_ENABLED = False
 # Limites de fetch por fonte (over-fetch para compensar filtro de qualidade ~5-10%)
 OPENPHISH_FETCH_LIMIT  = 10_000  # aumentado: ~10x mais raw para compensar filtro
 URLHAUS_FETCH_LIMIT    =  5_000  # mantido (desabilitado por padrão)
-PHISHTANK_FETCH_LIMIT  = 10_000  # aumentado
+PHISHTANK_FETCH_LIMIT  = 10_000  # aumentado (quebrado em 2025 — requer registro)
 TRANCO_FETCH_LIMIT     = 50_000
 SAFERNET_FETCH_LIMIT   =    200
+URLSCAN_FETCH_LIMIT    =    100  # por query; free tier sem chave permite ~4-5 queries/min
+
+# ── URLScan.io Search API ──────────────────────────────────────────────────────
+# API key opcional — sem ela funciona com rate limit menor (free public tier).
+# Obter em: https://urlscan.io/user/signup (gratuito)
+URLSCAN_SEARCH_URL = "https://urlscan.io/api/v1/search/"
+URLSCAN_API_KEY    = os.environ.get("URLSCAN_API_KEY", "")
+
+# Queries para phishing brasileiro — cada uma retorna até URLSCAN_FETCH_LIMIT URLs.
+# Resultados são deduplicados por scan ID antes de entrar no pipeline.
+URLSCAN_QUERIES = [
+    # Páginas maliciosas com TLD .br
+    "page.domain:*.br AND verdicts.overall.malicious:true",
+    # Impersonação de bancos/fintechs nacionais em qualquer domínio
+    "(page.domain:*itau* OR page.domain:*bradesco* OR page.domain:*nubank* OR page.domain:*caixa*) AND verdicts.overall.malicious:true",
+    # Keywords financeiras BR no domínio
+    "(page.domain:*pix* OR page.domain:*boleto* OR page.domain:*receita* OR page.domain:*inss* OR page.domain:*cpf*) AND verdicts.overall.malicious:true",
+    # Phishing tagueado + contexto BR (país ou TLD)
+    "task.tags:phishing AND (page.country:BR OR page.domain:*.br)",
+]
 
 # ── Capacidade da mestra ────────────────────────────────────────────────────────
 MAX_MASTER_ROWS = 400  # suficiente para 150 mal + 150 ben com margem

@@ -167,7 +167,7 @@ def run_pipeline(args):
     all_rows = mal_final + ben_final
     if not all_rows:
         print("\nNenhuma URL nova encontrada nesta rodada. Tente rodar de novo em outro"
-              " dia (os feeds OpenPhish/URLhaus/PhishTank mudam com o tempo).")
+              " dia (os feeds OpenPhish/URLScan mudam com o tempo).")
         return
 
     if not args.skip_capture:

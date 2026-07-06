@@ -26,7 +26,7 @@ BASE_HEADERS = [
     "source", "source_id", "discovery_date", "capture_date",
 ]
 
-MALICIOUS_SOURCES = {"openphish", "urlhaus", "phishtank", "safernet"}
+MALICIOUS_SOURCES = {"openphish", "urlhaus", "phishtank", "safernet", "urlscan"}
 BENIGN_SOURCES = {"tranco", "manual"}
 
 _ID_RE = re.compile(r"lupa-(\d+)$")
