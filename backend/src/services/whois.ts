@@ -1,3 +1,4 @@
+import * as tls from 'tls';
 import whoiser from 'whoiser';
 import { pool } from '../db/pool';
 import { logger } from '../logger';
@@ -10,7 +11,12 @@ export interface WhoisResult {
   status: 'ok' | 'unavailable';
   domainAgeDays: number | null;
   createdAt: string | null;
+  sslValid: boolean | null;
+  country: string | null;
 }
+
+// Países com alta incidência de hospedagem de phishing
+const HIGH_RISK_COUNTRIES = new Set(['RU', 'CN', 'NG', 'UA', 'KP', 'IR']);
 
 async function getCached(domain: string): Promise<WhoisResult | null> {
   const r = await pool.query<{ resposta: WhoisResult }>(
@@ -43,25 +49,79 @@ function parseCreatedDate(raw: unknown): Date | null {
   return null;
 }
 
-function calcScore(ageDays: number): number {
-  // Domínios muito novos são suspeitos: registradores de phishing frequentemente
-  // criam domínios dias antes do ataque
-  if (ageDays < 7) return WHOIS_SCORE_MAX;
-  if (ageDays < 30) return 7;
-  if (ageDays < 90) return 3;
-  return 0;
+function extractCountry(data: Record<string, unknown>): string | null {
+  const COUNTRY_FIELDS = ['Registrant Country', 'country', 'Country', 'Registrant-Country'];
+  for (const registrar of Object.values(data)) {
+    const reg = registrar as Record<string, unknown>;
+    for (const field of COUNTRY_FIELDS) {
+      const val = reg[field];
+      if (typeof val === 'string' && val.trim().length >= 2) {
+        return val.trim().toUpperCase().slice(0, 2);
+      }
+    }
+  }
+  return null;
 }
 
-export async function analyzeWithWhois(domain: string): Promise<WhoisResult> {
+async function checkSsl(hostname: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = tls.connect(
+      { host: hostname, port: 443, timeout: 5_000, rejectUnauthorized: false },
+      () => {
+        const valid = socket.authorized;
+        socket.destroy();
+        resolve(valid);
+      },
+    );
+    socket.on('error', () => resolve(false));
+    socket.setTimeout(5_000, () => { socket.destroy(); resolve(false); });
+  });
+}
+
+function calcScore(
+  ageDays: number | null,
+  isHttps: boolean,
+  sslValid: boolean | null,
+  country: string | null,
+): number {
+  let score = 0;
+
+  // Idade do domínio — domínios novos são suspeitos (max 6 pts)
+  if (ageDays !== null) {
+    if (ageDays < 7)       score += 6;
+    else if (ageDays < 30) score += 4;
+    else if (ageDays < 90) score += 2;
+  }
+
+  // Validade do certificado SSL (max 3 pts)
+  if (!isHttps) {
+    score += 2; // sem HTTPS
+  } else if (sslValid === false) {
+    score += 3; // HTTPS com certificado inválido ou expirado
+  }
+
+  // País de hospedagem de alto risco (max 2 pts)
+  if (country && HIGH_RISK_COUNTRIES.has(country)) {
+    score += 2;
+  }
+
+  return Math.min(WHOIS_SCORE_MAX, score);
+}
+
+export async function analyzeWithWhois(domain: string, url?: string): Promise<WhoisResult> {
   const cached = await getCached(domain);
   if (cached) return cached;
 
-  try {
-    const data = await whoiser(domain, { follow: 1, timeout: 10_000 });
+  const isHttps = url ? url.startsWith('https') : true;
 
-    // whoiser retorna objeto com múltiplos registradores; pega o primeiro com Created Date
+  try {
+    const [whoisData, sslValid] = await Promise.all([
+      whoiser(domain, { follow: 1, timeout: 10_000 }),
+      isHttps ? checkSsl(domain) : Promise.resolve<boolean | null>(null),
+    ]);
+
     let createdDate: Date | null = null;
-    for (const registrar of Object.values(data)) {
+    for (const registrar of Object.values(whoisData)) {
       const raw = (registrar as Record<string, unknown>)['Created Date']
         ?? (registrar as Record<string, unknown>)['Creation Date']
         ?? (registrar as Record<string, unknown>)['created'];
@@ -69,27 +129,28 @@ export async function analyzeWithWhois(domain: string): Promise<WhoisResult> {
       if (createdDate) break;
     }
 
-    if (!createdDate) {
-      const result: WhoisResult = { score: 0, status: 'ok', domainAgeDays: null, createdAt: null };
-      await setCache(domain, result);
-      return result;
-    }
+    const ageDays = createdDate
+      ? Math.floor((Date.now() - createdDate.getTime()) / 86_400_000)
+      : null;
 
-    const ageDays = Math.floor((Date.now() - createdDate.getTime()) / 86_400_000);
+    const country = extractCountry(whoisData as Record<string, unknown>);
+
     const result: WhoisResult = {
-      score: calcScore(ageDays),
+      score: calcScore(ageDays, isHttps, sslValid, country),
       status: 'ok',
       domainAgeDays: ageDays,
-      createdAt: createdDate.toISOString(),
+      createdAt: createdDate?.toISOString() ?? null,
+      sslValid,
+      country,
     };
 
     await setCache(domain, result);
     if (result.score > 0) {
-      logger.warn({ domain, ageDays, score: result.score }, 'WHOIS: dominio muito novo');
+      logger.warn({ domain, ageDays, sslValid, country, score: result.score }, 'WHOIS: sinal detectado');
     }
     return result;
   } catch (err) {
     logger.error({ domain, err }, 'Erro no WHOIS');
-    return { score: 0, status: 'unavailable', domainAgeDays: null, createdAt: null };
+    return { score: 0, status: 'unavailable', domainAgeDays: null, createdAt: null, sslValid: null, country: null };
   }
 }

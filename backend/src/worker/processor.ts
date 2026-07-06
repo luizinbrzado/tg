@@ -20,7 +20,7 @@ async function analyzeHop(hop: HopResult): Promise<void> {
     analyzeWithSafeBrowsing(hop.url),
     analyzeWithUrlscan(hop.url),
     analyzeWithPhishTankUrlhaus(hop.url),
-    analyzeWithWhois(hop.dominio),
+    analyzeWithWhois(hop.dominio, hop.url),
   ]);
 
   const lexical = analyzeLexicalBR(hop.url);
@@ -75,7 +75,7 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
 
   const updateResult = await pool.query(
     `UPDATE links
-     SET status = 'analisado', score_final = $1, composicao_score = $2
+     SET status = 'analisado', score_final = $1, composicao_score = $2, analisado_em = now()
      WHERE id = $3
      RETURNING slug`,
     [agg.scoreFinal, JSON.stringify(composicao), linkId],
