@@ -67,7 +67,7 @@ URLHAUS_FETCH_LIMIT    =  5_000  # mantido (desabilitado por padrão)
 PHISHTANK_FETCH_LIMIT  = 10_000  # aumentado (quebrado em 2025 — requer registro)
 TRANCO_FETCH_LIMIT     = 50_000
 SAFERNET_FETCH_LIMIT   =    200
-URLSCAN_FETCH_LIMIT    =    100  # por query; free tier sem chave permite ~4-5 queries/min
+URLSCAN_FETCH_LIMIT    =    500  # por query; aumentado para capturar scans de dias anteriores
 
 # ── URLScan.io Search API ──────────────────────────────────────────────────────
 # API key opcional — sem ela funciona com rate limit menor (free public tier).

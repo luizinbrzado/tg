@@ -70,8 +70,9 @@ _SA_EAST = "s3.sa-east-1.amazonaws.com"
 # (Marcas globais como Amazon, Facebook, Netflix foram excluídas
 #  intencionalmente — elas aparecem em phishing do mundo todo.)
 _BR_EXCLUSIVE_BRANDS = frozenset([
-    # Bancos tradicionais
-    "itau", "itauu", "bradesco", "bancodobrasil", "caixaeconomica", "caixa",
+    # Bancos tradicionais — NÃO inclui "caixa" isolado (CaixaBank é espanhol)
+    "itau", "itauu", "bradesco", "bancodobrasil", "caixaeconomica",
+    "caixa-economica", "caixafederal",
     # Fintechs
     "nubank", "bancointer", "c6bank", "neon", "banconeon", "picpay",
     "pagseguro", "cielo", "sicoob", "sicredi",
@@ -82,6 +83,15 @@ _BR_EXCLUSIVE_BRANDS = frozenset([
     # Telecom BR
     "oibrasil", "timbrasil",
 ])
+
+# ── Padrões de URLs espanholas (CaixaBank ES, BBVA, Santander ES) ─────────────
+# "caixa" isolado no host pode ser CaixaBank espanhol — rejeitar nesses casos.
+_ES_PATTERNS = re.compile(
+    r"caixabank|movil-caixa|caixa-app.*-es|es-caixa|caixa.*-es\.|"
+    r"caixa.*movil|caixa.*clientes?-es|aviso-caixa|caixa-login-es|"
+    r"caixa.*inicio.*es|bbva|santander-es",
+    re.IGNORECASE,
+)
 
 # ── Keywords financeiras/gov BR ───────────────────────────────────────────────
 # Se presentes no domínio REGISTRADO (não só no path), indicam phishing BR.
@@ -150,6 +160,7 @@ def quality_filter(row: dict) -> tuple[bool, str]:
     host = _host(url)
     path = _path(url)
     urlscan_verified = (source == "urlscan")
+    is_spanish_pattern = bool(_ES_PATTERNS.search(host))
 
     # ── R1: IP puro ──────────────────────────────────────────────────────────
     if _IP_RE.match(host):
@@ -193,6 +204,10 @@ def quality_filter(row: dict) -> tuple[bool, str]:
             if urlscan_verified:
                 return True, "urlscan_verified_hosting"
             return False, f"storage_no_br:{storage}"
+
+    # ── Rejeição preemptiva: padrões de banco espanhol (CaixaBank ES) ─────────
+    if is_spanish_pattern:
+        return False, "spanish_bank_pattern"
 
     # ── A1: TLD .br ───────────────────────────────────────────────────────────
     if ".br" in tld:
