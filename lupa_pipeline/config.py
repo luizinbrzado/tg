@@ -41,9 +41,9 @@ SAFERNET_MANUAL_CSV = os.path.join(BASE_DIR, "safernet_manual.csv")
 # ── Targets ────────────────────────────────────────────────────────────────────
 # Reduzidos para refletir a taxa real de qualidade (~5-10% das maliciosas).
 # Rodar o pipeline em dias diferentes acumula URLs novas (feeds rodam diariamente).
-TARGET_MALICIOUS = 600  # acumulado em ~4-5 rodadas (~150/dia via URLScan)
-TARGET_BENIGN    = 150  # Tranco .br preenche em 1-2 rodadas
-TOTAL_TARGET     = TARGET_MALICIOUS + TARGET_BENIGN  # 750
+TARGET_MALICIOUS = 2000  # acumulado em ~10-14 rodadas (~150/dia via URLScan)
+TARGET_BENIGN    = 150   # Tranco .br preenche em 1-2 rodadas
+TOTAL_TARGET     = TARGET_MALICIOUS + TARGET_BENIGN  # 2150
 
 # ── Captura HTTP ───────────────────────────────────────────────────────────────
 HTTP_TIMEOUT   = 10   # segundos por request
@@ -89,7 +89,7 @@ URLSCAN_QUERIES = [
 ]
 
 # ── Capacidade da mestra ────────────────────────────────────────────────────────
-MAX_MASTER_ROWS = 800  # suficiente para 600 mal + 150 ben com margem
+MAX_MASTER_ROWS = 2200  # suficiente para 2000 mal + 150 ben com margem
 
 # ── Marcas brasileiras (vocabulário canônico + aliases para detecção) ──────────
 BRANDS_BR = [
