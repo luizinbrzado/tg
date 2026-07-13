@@ -40,6 +40,9 @@ _FILE_EXTS = frozenset([
 # ── IPv4 como host ────────────────────────────────────────────────────────────
 _IP_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 
+# ── TLDs de cassino/apostas (não são phishing de instituição financeira) ───────
+_GAMBLING_TLDS = frozenset([".casino", ".bet", ".win", ".poker", ".bingo", ".slots"])
+
 # ── Plataformas genéricas de hospedagem ───────────────────────────────────────
 # Aceitar apenas se o subdomínio/bucket contiver marca ou keyword BR.
 _GENERIC_HOSTING = (
@@ -50,6 +53,13 @@ _GENERIC_HOSTING = (
     "netlify.app", "vercel.app",
     "glitch.me", "repl.co",
     "webflow.io",
+    # Cloudflare
+    "pages.dev", "workers.dev", "trycloudflare.com",
+    # Tencent EdgeOne
+    "edgeone.dev", "edgeone.app",
+    # Outras CDNs/PaaS
+    "render.com", "fly.dev", "railway.app",
+    "surge.sh", "tiiny.site",
 )
 
 # ── Object storage ────────────────────────────────────────────────────────────
@@ -124,8 +134,24 @@ def _brand_in(text: str) -> bool:
 
 
 def _kw_in_domain(domain: str) -> bool:
+    # Exige fronteira de palavra no domínio (separadores: - . ou início/fim).
+    # Evita falsos positivos: "pixel" contém "pix" mas não é o PIX brasileiro.
     d = (domain or "").lower()
-    return any(kw in d for kw in _BR_DOMAIN_KW)
+    for kw in _BR_DOMAIN_KW:
+        pattern = r'(?:^|[.\-])' + re.escape(kw) + r'(?:$|[.\-])'
+        if re.search(pattern, d):
+            return True
+    return False
+
+
+def _kw_in_prefix(prefix: str) -> bool:
+    """Igual a _kw_in_domain mas para o subdomínio de plataformas genéricas."""
+    p = (prefix or "").lower()
+    for kw in _BR_DOMAIN_KW:
+        pattern = r'(?:^|[.\-])' + re.escape(kw) + r'(?:$|[.\-])'
+        if re.search(pattern, p):
+            return True
+    return False
 
 
 def _platform_prefix(host: str, platform: str) -> str:
@@ -166,6 +192,10 @@ def quality_filter(row: dict) -> tuple[bool, str]:
     if _IP_RE.match(host):
         return False, "ip_host"
 
+    # ── R1b: TLD de cassino/apostas ───────────────────────────────────────────
+    if tld in _GAMBLING_TLDS:
+        return False, "gambling_tld"
+
     # ── R2: arquivo executável/compactado ─────────────────────────────────────
     if any(path.endswith(ext) or f"{ext}?" in path for ext in _FILE_EXTS):
         return False, "file_download"
@@ -179,18 +209,16 @@ def quality_filter(row: dict) -> tuple[bool, str]:
         prefix = host[: -len(".github.io")]
         if _brand_in(prefix):
             return True, f"github_io_brand:{prefix}"
-        if urlscan_verified:
-            return True, "urlscan_verified_hosting"
         return False, "github_io_no_brand"
 
     # ── R5/A5: plataformas genéricas ─────────────────────────────────────────
+    # Sem bypass urlscan_verified: plataformas de CDN/PaaS exigem sinal BR
+    # no subdomínio independente do verdict externo (muitos falsos positivos).
     for platform in _GENERIC_HOSTING:
         if host.endswith("." + platform) or host == platform:
             prefix = _platform_prefix(host, platform)
-            if _brand_in(prefix) or any(kw in prefix for kw in _BR_DOMAIN_KW):
+            if _brand_in(prefix) or _kw_in_prefix(prefix):
                 return True, f"hosting_br_subdomain:{host}"
-            if urlscan_verified:
-                return True, "urlscan_verified_hosting"
             return False, f"generic_hosting:{platform}"
 
     # ── R6/A6: object storage ─────────────────────────────────────────────────
@@ -201,8 +229,6 @@ def quality_filter(row: dict) -> tuple[bool, str]:
             bucket = host.split(".")[0]
             if _brand_in(bucket) or any(kw in bucket for kw in _BR_DOMAIN_KW):
                 return True, f"storage_br_bucket:{bucket}"
-            if urlscan_verified:
-                return True, "urlscan_verified_hosting"
             return False, f"storage_no_br:{storage}"
 
     # ── Rejeição preemptiva: padrões de banco espanhol (CaixaBank ES) ─────────
