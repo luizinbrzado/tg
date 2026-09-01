@@ -44,7 +44,7 @@ const INPUT_FILE = (() => {
 
 type GroundTruth = 'malicioso' | 'benigno';
 
-const MALICIOUS_SOURCES = new Set(['openphish', 'urlhaus', 'phishtank', 'safernet', 'urlscan']);
+const MALICIOUS_SOURCES = new Set(['openphish', 'urlhaus', 'phishtank', 'safernet', 'urlscan', 'phishing_database']);
 const BENIGN_SOURCES    = new Set(['tranco', 'manual']);
 
 interface PipelineRow {
