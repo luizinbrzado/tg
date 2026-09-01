@@ -2,7 +2,7 @@
 
 Registro cronológico do que foi feito no projeto, para referência com o tutor e para rastrear o que ainda falta antes da defesa.
 
-Última atualização: 2026-08-17
+Última atualização: 2026-09-01
 
 ---
 
@@ -151,9 +151,148 @@ Duplicatas entre as duas fontes: **0** (fontes complementares — URLScan traz U
 | 8 | Frontend + auth JWT | ✅ |
 | 9 | Fricção adaptativa | ✅ |
 | 10 | Coleta do dataset | 🟡 1.890 URLs coletadas; `collect-dataset.ts` ainda não rodou na base completa |
-| 11 | Experimento comparativo BR vs. sem-BR | ❌ não iniciado |
+| 11 | Experimento comparativo BR vs. sem-BR | 🟡 infraestrutura completa (ver seção abaixo); coleta com VT não iniciada |
 | 12 | Publicação do dataset (Zenodo/DOI/CC-BY) | ❌ não iniciado |
 | 13–16 | Capítulos, conclusão, defesa | ❌ fora do escopo de código |
+
+---
+
+## Fase 4 — Experimento comparativo Marco 11 (01 set 2026)
+
+### O que foi feito (infraestrutura completa, dados ainda não coletados)
+
+Toda a infraestrutura para o experimento A/B (com/sem features BR) foi construída numa sessão de trabalho em 01/09/2026, mas **nenhum dado válido foi coletado** porque o VirusTotal free tier esgotou a quota (429) durante as tentativas de coleta. As runs foram interrompidas ou rodaram inteiras sem VT, produzindo scores sem a componente VirusTotal — dados inválidos para o experimento.
+
+#### Scripts criados/modificados
+
+| Arquivo | O que faz |
+|---|---|
+| `lupa_pipeline/fetch_intl_malicious.py` | Baixa Phishing.Database (~789K URLs), pula URLs BR, pega as 300 primeiras não-BR → `intl_malicious_export.csv` |
+| `lupa_pipeline/fetch_intl_benign.py` | Baixa Tranco top-1M (9.3 MB), pega 300 domínios não-.br → `intl_benign_export.csv` |
+| `lupa_pipeline/run_dataset_safe.py` | Wrapper para `npm run dataset` que monitora o log do worker e **para automaticamente** quando detecta `QuotaExceededError` ou `VT API erro 429` |
+| `backend/scripts/collect-dataset.ts` | Adicionado `'phishing_database'` ao `MALICIOUS_SOURCES` (sem isso, os 1.386 PhishDB URLs eram ignorados silenciosamente) |
+
+#### CSVs prontos (em `lupa_pipeline/`)
+
+| Arquivo | Conteúdo | Status |
+|---|---|---|
+| `sample_mal_br.csv` | 300 maliciosas BR (seed=42, amostrado de 1.740) | ✅ pronto |
+| `intl_malicious_export.csv` | 300 maliciosas internacionais (Phishing.Database) | ✅ pronto |
+| `intl_benign_export.csv` | 300 benignas internacionais (Tranco top-316) | ✅ pronto |
+| `ben_br_export.csv` | 150 benignas BR | ❌ **FALTA CRIAR** |
+
+#### Como criar `ben_br_export.csv` (missing piece)
+
+```bash
+# Filtra base_export_consolidado.csv por ground_truth=benign
+# As benignas têm source=tranco ou source=manual no consolidado
+python -c "
+import csv
+with open('lupa_pipeline/base_export_consolidado.csv', newline='', encoding='utf-8') as f_in, \
+     open('lupa_pipeline/ben_br_export.csv', 'w', newline='', encoding='utf-8') as f_out:
+    reader = csv.DictReader(f_in)
+    writer = csv.DictWriter(f_out, fieldnames=reader.fieldnames)
+    writer.writeheader()
+    count = 0
+    for row in reader:
+        if row.get('ground_truth') == 'benign':
+            writer.writerow(row)
+            count += 1
+    print(f'{count} benignas BR exportadas')
+"
+```
+
+### Como retomar o experimento (pós-formatação)
+
+#### Pré-requisitos
+
+```bash
+# 1. Subir infraestrutura
+docker compose up -d   # Postgres :5433, Redis :6379
+
+# 2. Instalar dependências
+npm install            # da raiz do tg/
+
+# 3. Aplicar migrations
+npm run migrate --workspace=backend
+
+# 4. Verificar .env do backend (DATABASE_URL, REDIS_URL, JWT_SECRET, VIRUSTOTAL_API_KEY, etc.)
+```
+
+#### Iniciar API e worker com log em caminho conhecido
+
+```powershell
+# Terminal 1 — API
+cd backend
+npm run dev
+
+# Terminal 2 — Worker com log em caminho fixo (necessário para o run_dataset_safe.py)
+cd backend
+npm run dev:worker *> C:\Temp\lupa-worker.log
+# ou no Bash/PowerShell que suporte redirecionamento:
+npm run dev:worker 2>&1 | Tee-Object -FilePath C:\Temp\lupa-worker.log
+
+# IMPORTANTE: anote o caminho exato do log — vai ser passado para --worker-log
+```
+
+#### Rodar os 4 lotes (em dias diferentes se necessário — VT: 500 req/dia, reset 21h BRT)
+
+```bash
+# Criar ben_br_export.csv primeiro (ver acima)
+
+# Lote 1: Maliciosas BR (300 URLs)
+python lupa_pipeline/run_dataset_safe.py \
+  --input lupa_pipeline/sample_mal_br.csv \
+  --worker-log C:\Temp\lupa-worker.log
+
+# Se interrompido por 429, retomar no dia seguinte com --resume:
+python lupa_pipeline/run_dataset_safe.py \
+  --input lupa_pipeline/sample_mal_br.csv \
+  --worker-log C:\Temp\lupa-worker.log \
+  --resume
+
+# Lote 2: Benignas BR (150 URLs)
+python lupa_pipeline/run_dataset_safe.py \
+  --input lupa_pipeline/ben_br_export.csv \
+  --worker-log C:\Temp\lupa-worker.log
+
+# Lote 3: Maliciosas internacionais (300 URLs)
+python lupa_pipeline/run_dataset_safe.py \
+  --input lupa_pipeline/intl_malicious_export.csv \
+  --worker-log C:\Temp\lupa-worker.log
+
+# Lote 4: Benignas internacionais (300 URLs)
+python lupa_pipeline/run_dataset_safe.py \
+  --input lupa_pipeline/intl_benign_export.csv \
+  --worker-log C:\Temp\lupa-worker.log
+```
+
+Cada lote gera um CSV em `dataset/` com: `url, ground_truth, score_final, score_lexical_br, score_virustotal, tier, total_hops, ...`
+
+#### Análise A/B (após coletar todos os lotes)
+
+O cálculo do experimento usa:
+- `score_sem_BR = score_final - score_lexical_br` (conservador, exato para 1 hop)
+- Threshold de detecção: `score ≥ 50` = detectado como malicioso
+
+Métricas a calcular por grupo:
+
+| Grupo | N | Métrica |
+|---|---|---|
+| Maliciosas BR | 300 | detecção_com_BR, detecção_sem_BR → **ganho_BR ≥ 8pp?** |
+| Benignas BR | 150 | FP_com_BR → **< 5%?** |
+| Maliciosas INT | 300 | detecção_com_BR, detecção_sem_BR → delta deve ser ≈0 |
+| Benignas INT | 300 | FP_com_BR, FP_sem_BR → delta_FP ≤ 2pp? |
+
+Script de análise ainda não existe — criar `backend/scripts/analyze-experiment.ts` ou `lupa_pipeline/analyze_experiment.py`.
+
+### Lição aprendida sobre VT quota
+
+- Free tier: **500 req/dia**, reset às **00:00 UTC (21h BRT)**
+- Cada URL com 1 hop = 2 requests VT (submit + result poll)
+- 300 URLs de 1 hop = ~600 req → **um lote esgota o dia inteiro**
+- `run_dataset_safe.py` para automaticamente no primeiro 429 — use sempre
+- Se o score_virustotal de uma URL saiu como 0 e a URL não é claramente benigna, desconfie — pode ter sido analisada sem VT
 
 ---
 
