@@ -70,19 +70,33 @@ def capture_single(url: str) -> CaptureResult:
 def capture_batch(urls: list[str], progress_callback=None) -> list[CaptureResult]:
     results: list[CaptureResult] = [None] * len(urls)  # type: ignore
     done_count = 0
-    with ThreadPoolExecutor(max_workers=config.MAX_WORKERS) as ex:
-        future_to_idx = {ex.submit(capture_single, u): i for i, u in enumerate(urls)}
-        for future in as_completed(future_to_idx):
+    # O timeout do requests vale por leitura, não no total: servidor que "pinga"
+    # dados devagar pode prender uma thread para sempre. Limite global do lote.
+    # ~3s por URL por worker (medido: 1386 URLs em ~150s), com folga de 3x sobre o normal.
+    batch_deadline = max(120, (len(urls) / config.MAX_WORKERS) * 3)
+    dead = CaptureResult(ssl_valid=None, url_alive_at_capture=False, redirect_chain_length=None)
+    ex = ThreadPoolExecutor(max_workers=config.MAX_WORKERS)
+    future_to_idx = {ex.submit(capture_single, u): i for i, u in enumerate(urls)}
+    try:
+        for future in as_completed(future_to_idx, timeout=batch_deadline):
             idx = future_to_idx[future]
             try:
                 results[idx] = future.result()
             except Exception as e:
                 log.debug("capture_batch erro idx %d: %s", idx, e)
-                results[idx] = CaptureResult(ssl_valid=None, url_alive_at_capture=False,
-                                             redirect_chain_length=None)
+                results[idx] = dead
             done_count += 1
             if progress_callback and done_count % 10 == 0:
                 progress_callback(done_count, len(urls))
+    except TimeoutError:
+        log.warning("capture_batch: limite global de %.0fs — %d URLs pendentes marcadas como mortas",
+                    batch_deadline, len(urls) - done_count)
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    for i, r in enumerate(results):
+        if r is None:
+            results[i] = dead
+            done_count += 1
     if progress_callback:
         progress_callback(done_count, len(urls))
     return results
