@@ -5,7 +5,7 @@ import { logger } from '../logger';
 
 const VT_API_BASE = 'www.virustotal.com';
 const VT_TTL_HOURS = 24;
-const VT_SCORE_MAX = 25;
+export const VT_SCORE_MAX = 25;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 // 4 req/min = 1 req a cada 15s; serializado dentro do processo do worker

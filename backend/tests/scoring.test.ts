@@ -1,18 +1,37 @@
-import { getTier, aggregateScore } from '../src/services/scoring';
+import { getTier, aggregateScore, applyEvidenceFloor, SOURCE_MAX } from '../src/services/scoring';
+import { VT_SCORE_MAX } from '../src/services/virusTotal';
+import { GSB_SCORE_MAX } from '../src/services/safeBrowsing';
+import { URLSCAN_SCORE_MAX } from '../src/services/urlscan';
+import { PHISH_URLHAUS_SCORE_MAX } from '../src/services/phishTankUrlhaus';
+import { WHOIS_SCORE_MAX } from '../src/services/whois';
+import { LEXICAL_SCORE_MAX } from '../src/services/lexicalBR';
+
+describe('SOURCE_MAX', () => {
+  it('bate com o teto real aplicado em cada fonte (barra score/max da UI não mente)', () => {
+    expect(SOURCE_MAX).toEqual({
+      virustotal: VT_SCORE_MAX,
+      safe_browsing: GSB_SCORE_MAX,
+      urlscan: URLSCAN_SCORE_MAX,
+      phishtank_urlhaus: PHISH_URLHAUS_SCORE_MAX,
+      whois_ssl: WHOIS_SCORE_MAX,
+      lexical_br: LEXICAL_SCORE_MAX,
+    });
+  });
+});
 
 describe('getTier', () => {
-  it('classifica score 0-39 como baixo', () => {
+  it('classifica score 0-49 como baixo', () => {
     expect(getTier(0)).toBe('baixo');
-    expect(getTier(39)).toBe('baixo');
+    expect(getTier(49)).toBe('baixo');
   });
 
-  it('classifica score 40-84 como alto', () => {
-    expect(getTier(40)).toBe('alto');
-    expect(getTier(84)).toBe('alto');
+  it('classifica score 50-79 como alto', () => {
+    expect(getTier(50)).toBe('alto');
+    expect(getTier(79)).toBe('alto');
   });
 
-  it('classifica score 85-100 como critico', () => {
-    expect(getTier(85)).toBe('critico');
+  it('classifica score 80-100 como critico', () => {
+    expect(getTier(80)).toBe('critico');
     expect(getTier(100)).toBe('critico');
   });
 });
@@ -52,5 +71,34 @@ describe('aggregateScore', () => {
     expect(agg.scoreFinal).toBe(0);
     expect(agg.tier).toBe('baixo');
     expect(agg.totalHops).toBe(0);
+  });
+});
+
+describe('applyEvidenceFloor', () => {
+  it('Safe Browsing com ameaça eleva para crítico mesmo com soma baixa', () => {
+    const r = applyEvidenceFloor(48, { safe_browsing: { score: 20 }, urlscan: { malicious: true } });
+    expect(r.score).toBe(80);
+    expect(getTier(r.score)).toBe('critico');
+    expect(r.escalonamento).toEqual(['safe_browsing', 'urlscan']);
+  });
+
+  it('urlscan malicious sozinho eleva para alto', () => {
+    const r = applyEvidenceFloor(30, { urlscan: { malicious: true } });
+    expect(r.score).toBe(50);
+  });
+
+  it('PhishTank verificado / URLhaus online elevam para crítico; URLhaus offline não', () => {
+    expect(applyEvidenceFloor(10, { phishtank_urlhaus: { score: 15 } }).score).toBe(80);
+    expect(applyEvidenceFloor(10, { phishtank_urlhaus: { score: 12 } }).score).toBe(80);
+    expect(applyEvidenceFloor(10, { phishtank_urlhaus: { score: 5 } }).score).toBe(10);
+  });
+
+  it('sem evidência definitiva mantém o score aditivo', () => {
+    const r = applyEvidenceFloor(35, { safe_browsing: { score: 0 }, urlscan: { malicious: false } });
+    expect(r).toEqual({ score: 35, escalonamento: [] });
+  });
+
+  it('nunca reduz um score aditivo já acima do piso', () => {
+    expect(applyEvidenceFloor(95, { safe_browsing: { score: 20 } }).score).toBe(95);
   });
 });

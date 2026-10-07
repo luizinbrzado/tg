@@ -24,7 +24,7 @@ beforeAll(() => {
   jest.spyOn(gsb, 'analyzeWithSafeBrowsing').mockResolvedValue({ score: 0, status: 'ok', threats: [] });
   jest.spyOn(urlscanSvc, 'analyzeWithUrlscan').mockResolvedValue({ score: 0, status: 'ok', rawScore: 0, malicious: false, tags: [], screenshotUrl: null });
   jest.spyOn(phish, 'analyzeWithPhishTankUrlhaus').mockResolvedValue({ score: 0, status: 'ok', phishTankFound: false, urlhausStatus: null });
-  jest.spyOn(whoisSvc, 'analyzeWithWhois').mockResolvedValue({ score: 0, status: 'ok', domainAgeDays: 365, createdAt: null });
+  jest.spyOn(whoisSvc, 'analyzeWithWhois').mockResolvedValue({ score: 0, status: 'ok', domainAgeDays: 365, createdAt: null, sslValid: true, country: null });
   jest.spyOn(lexical, 'analyzeLexicalBR').mockReturnValue({ score: 0, status: 'ok', signals: [] });
 });
 
@@ -42,6 +42,18 @@ afterAll(async () => {
   await pool.end();
   redis.disconnect();
 });
+
+async function criarEAnalisar(url: string) {
+  const res = await request(app).post('/links').send({ url });
+  expect(res.status).toBe(201);
+  createdSlugs.push(res.body.slug);
+  const { rows } = await pool.query<{ id: string }>('SELECT id FROM links WHERE slug = $1', [res.body.slug]);
+  const linkId = rows[0].id;
+  await processAnalysisJob(makeJob({ linkId }));
+  const { rows: l } = await pool.query('SELECT status, score_final, composicao_score FROM links WHERE id = $1', [linkId]);
+  const { rows: hops } = await pool.query('SELECT sequencia, analise FROM hops WHERE link_id = $1 ORDER BY sequencia', [linkId]);
+  return { link: l[0], hops };
+}
 
 describe('processAnalysisJob', () => {
   it('analisa o link, persiste hops e atualiza status/score no banco', async () => {
@@ -82,5 +94,45 @@ describe('processAnalysisJob', () => {
     await expect(processAnalysisJob(makeJob({ linkId: fakeId }))).rejects.toThrow(
       'Link nao encontrado para analise',
     );
+  });
+
+  describe('piso por evidência definitiva', () => {
+    afterEach(() => {
+      // restaura os mocks padrão (sem alertas) para os demais testes
+      jest.spyOn(gsb, 'analyzeWithSafeBrowsing').mockResolvedValue({ score: 0, status: 'ok', threats: [] });
+      jest.spyOn(urlscanSvc, 'analyzeWithUrlscan').mockResolvedValue({ score: 0, status: 'ok', rawScore: 0, malicious: false, tags: [], screenshotUrl: null });
+    });
+
+    it('Safe Browsing com ameaça leva a crítico (>= 80) e preserva o score aditivo', async () => {
+      jest.spyOn(gsb, 'analyzeWithSafeBrowsing').mockResolvedValue({ score: 20, status: 'ok', threats: ['SOCIAL_ENGINEERING'] });
+
+      const { link, hops } = await criarEAnalisar('https://www.exemplo.com.br/piso-gsb');
+
+      // soma aditiva = VT 5 + GSB 20 = 25 (abaixo de "alto"), mas o piso eleva para 80
+      expect(link.score_final).toBe(80);
+      expect(link.composicao_score.tier).toBe('critico');
+      expect(link.composicao_score.score_aditivo).toBe(25);
+      expect(link.composicao_score.escalonamento).toEqual(['safe_browsing']);
+      expect(hops[0].analise.scoreAditivo).toBe(25);
+      expect(hops[0].analise.escalonamento).toEqual(['safe_browsing']);
+    });
+
+    it('urlscan malicious leva a alto (>= 50)', async () => {
+      jest.spyOn(urlscanSvc, 'analyzeWithUrlscan').mockResolvedValue({ score: 10, status: 'ok', rawScore: 80, malicious: true, tags: [], screenshotUrl: null });
+
+      const { link } = await criarEAnalisar('https://www.exemplo.com.br/piso-urlscan');
+
+      expect(link.score_final).toBe(50);
+      expect(link.composicao_score.tier).toBe('alto');
+      expect(link.composicao_score.score_aditivo).toBe(15);
+    });
+
+    it('sem evidência definitiva o score continua sendo a soma (sem piso)', async () => {
+      const { link } = await criarEAnalisar('https://www.exemplo.com.br/sem-piso');
+
+      expect(link.score_final).toBe(5);
+      expect(link.composicao_score.score_aditivo).toBe(5);
+      expect(link.composicao_score.escalonamento).toEqual([]);
+    });
   });
 });

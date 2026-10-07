@@ -10,7 +10,7 @@ import { analyzeWithUrlscan } from '../services/urlscan';
 import { analyzeWithPhishTankUrlhaus } from '../services/phishTankUrlhaus';
 import { analyzeWithWhois } from '../services/whois';
 import { analyzeLexicalBR } from '../services/lexicalBR';
-import { aggregateScore } from '../services/scoring';
+import { aggregateScore, applyEvidenceFloor } from '../services/scoring';
 
 async function analyzeHop(hop: HopResult): Promise<void> {
   // VT respeita rate limit de 15s/req; as demais fontes rodam em paralelo após ele
@@ -25,12 +25,20 @@ async function analyzeHop(hop: HopResult): Promise<void> {
 
   const lexical = analyzeLexicalBR(hop.url);
 
-  hop.scoreParcial = Math.min(
+  const scoreAditivo = Math.min(
     100,
     vt.score + gsb.score + urlscan.score + phishUrlhaus.score + whois.score + lexical.score,
   );
+  const { score, escalonamento } = applyEvidenceFloor(scoreAditivo, {
+    safe_browsing: gsb,
+    phishtank_urlhaus: phishUrlhaus,
+    urlscan,
+  });
+  hop.scoreParcial = score;
 
   hop.analise = {
+    scoreAditivo,
+    escalonamento,
     sources: {
       virustotal: vt,
       safe_browsing: gsb,
@@ -70,6 +78,12 @@ export async function processAnalysisJob(job: Job<AnalysisJobData>): Promise<voi
     total_hops: agg.totalHops,
     hop_critico: agg.hopCritico,
     tier: agg.tier,
+    // Score sem pisos de evidência definitiva — usado no experimento A/B (Marco 11)
+    score_aditivo: Math.max(
+      0,
+      ...hops.map((h) => (h.analise?.scoreAditivo as number | undefined) ?? h.scoreParcial),
+    ),
+    escalonamento: [...new Set(hops.flatMap((h) => (h.analise?.escalonamento as string[] | undefined) ?? []))],
     fontes: agg.fontes,
   };
 

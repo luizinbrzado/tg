@@ -25,6 +25,8 @@ interface BrandEntry {
   officialDomains: string[];
 }
 
+export const LEXICAL_SCORE_MAX = 15;
+
 const BRANDS: BrandEntry[] = [
   // Bancos tradicionais
   { names: ['itau', 'itaú'], officialDomains: ['itau.com.br', 'itaucard.com.br', 'itaubba.com.br'] },
@@ -192,7 +194,7 @@ export function analyzeLexicalBR(url: string): LexicalBRResult {
   }
 
   return {
-    score: Math.min(15, raw),
+    score: Math.min(LEXICAL_SCORE_MAX, raw),
     status: 'ok',
     signals,
   };

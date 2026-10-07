@@ -4,7 +4,7 @@ import { env } from '../config/env';
 import { logger } from '../logger';
 
 const GSB_HOST = 'safebrowsing.googleapis.com';
-const GSB_SCORE_MAX = 20;
+export const GSB_SCORE_MAX = 20;
 const GSB_TTL_HOURS = 1;
 const REQUEST_TIMEOUT_MS = 10_000;
 

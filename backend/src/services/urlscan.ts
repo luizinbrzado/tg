@@ -4,7 +4,7 @@ import { env } from '../config/env';
 import { logger } from '../logger';
 
 const URLSCAN_HOST = 'urlscan.io';
-const URLSCAN_SCORE_MAX = 20;
+export const URLSCAN_SCORE_MAX = 20;
 const URLSCAN_TTL_HOURS = 48;
 const REQUEST_TIMEOUT_MS = 10_000;
 

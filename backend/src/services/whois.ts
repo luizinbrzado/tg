@@ -3,7 +3,7 @@ import whoiser from 'whoiser';
 import { pool } from '../db/pool';
 import { logger } from '../logger';
 
-const WHOIS_SCORE_MAX = 10;
+export const WHOIS_SCORE_MAX = 10;
 const WHOIS_TTL_HOURS = 24;
 
 export interface WhoisResult {

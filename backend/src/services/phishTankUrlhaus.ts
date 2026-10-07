@@ -2,7 +2,7 @@ import https from 'node:https';
 import { pool } from '../db/pool';
 import { logger } from '../logger';
 
-const SCORE_MAX = 15;
+export const PHISH_URLHAUS_SCORE_MAX = 15;
 const TTL_HOURS_PHISHTANK = 6;
 const TTL_HOURS_URLHAUS = 2;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -128,7 +128,7 @@ async function checkUrlhaus(url: string): Promise<string | null> {
 }
 
 function calcScore(phishFound: boolean, urlhausStatus: string | null): number {
-  if (phishFound) return SCORE_MAX;               // PhishTank verificado: max
+  if (phishFound) return PHISH_URLHAUS_SCORE_MAX;               // PhishTank verificado: max
   if (urlhausStatus === 'is_online') return 12;   // URLhaus ativo: alto
   if (urlhausStatus === 'is_offline') return 5;   // URLhaus inativo: registrado mas tirado do ar
   return 0;
