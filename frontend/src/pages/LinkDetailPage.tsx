@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getLinkDetail, retryLink, deleteLink } from '../lib/api';
 import type { LinkDetail } from '../lib/api';
 import { Badge, Card, ScoreBar, Button, CopyButton, LupaLogo } from '../components/ui';
+import { UrlDisplay } from '../components/UrlDisplay';
 
 const SOURCE_LABELS: Record<string, string> = {
   virustotal: 'VirusTotal',
@@ -175,8 +176,13 @@ export default function LinkDetailPage() {
         <Card className="p-4 mb-4">
           <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
             <span className="text-gray-400">URL original</span>
-            <a href={detail.urlOriginal} target="_blank" rel="noreferrer"
-              className="text-blue-600 hover:underline truncate">{detail.urlOriginal}</a>
+            {detail.tier === 'baixo' ? (
+              <a href={detail.urlOriginal} target="_blank" rel="noreferrer"
+                className="text-blue-600 hover:underline truncate">{detail.urlOriginal}</a>
+            ) : (
+              // Risco alto/crítico: nunca clicável (evita abrir o site malicioso sem passar pela tela de fricção)
+              <UrlDisplay url={detail.urlOriginal} />
+            )}
 
             <span className="text-gray-400">URL curta</span>
             <div className="flex items-center gap-2">
