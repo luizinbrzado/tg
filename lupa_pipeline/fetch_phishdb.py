@@ -10,14 +10,24 @@ Uso:
   python lupa_pipeline/fetch_phishdb.py --skip-capture
   python lupa_pipeline/fetch_phishdb.py --output lupa_pipeline/phishdb_mestra.xlsx
   python lupa_pipeline/fetch_phishdb.py --limit 3000
+  python lupa_pipeline/fetch_phishdb.py --pool-size 300 --seed 42
 
 Saída: cópia da mestra com aba 'base' preenchida pelas URLs BR de qualidade.
 Não modifica a mestra original.
+
+Saídas auxiliares (mitigação de circularidade no Marco 11):
+  *_selection_signals.csv  — por URL aceita: quais sinais do filtro a selecionaram
+                             (tld_br / brand / keyword / ...). Permite estratificar o
+                             ganho do léxico BR por sinal de seleção.
+  *_pool_anotacao.csv      — amostra ALEATÓRIA do pool bruto (sem filtro BR) para
+                             anotação manual. Ground truth independente do léxico.
 """
 
 import argparse
+import csv
 import logging
 import os
+import random
 import shutil
 import sys
 import time
@@ -108,6 +118,7 @@ def _filter_br_quality(urls: list[str]) -> tuple[list[dict], Counter]:
 
             ok, reason = quality.quality_filter(row)
             if ok:
+                row["quality_reason"] = reason
                 accepted.append(row)
             else:
                 rejections[reason] += 1
@@ -115,6 +126,46 @@ def _filter_br_quality(urls: list[str]) -> tuple[list[dict], Counter]:
             rejections["error"] += 1
 
     return accepted, rejections
+
+
+def _selection_signals(row: dict) -> str:
+    """Sinais BR presentes na URL aceita (pode haver mais de um) — base da estratificação."""
+    signals = []
+    if ".br" in (row.get("tld") or ""):
+        signals.append("tld_br")
+    if row.get("impersonated_brand"):
+        signals.append("brand")
+    if (row.get("br_reason") or "").startswith("keyword:"):
+        signals.append("keyword")
+    reason = row.get("quality_reason", "")
+    if reason.startswith(("domain_kw", "hosting_br_subdomain", "storage_br_bucket", "github_io_brand")):
+        signals.append(reason.split(":")[0])
+    return "|".join(signals) or "other"
+
+
+def _write_signals(rows: list[dict], path: str):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["url", "quality_reason", "br_reason", "selection_signals", "n_signals"])
+        for r in rows:
+            sig = _selection_signals(r)
+            w.writerow([r["url"], r.get("quality_reason", ""), r.get("br_reason", ""),
+                        sig, 0 if sig == "other" else len(sig.split("|"))])
+
+
+def _write_annotation_pool(urls: list[str], size: int, seed: int, path: str) -> int:
+    """Amostra aleatória do pool BRUTO (antes de qualquer filtro BR) para anotação manual."""
+    sample = random.Random(seed).sample(urls, min(size, len(urls)))
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["url", "heuristic_is_br", "annotator_is_br", "annotator_notes"])
+        for u in sample:
+            try:
+                h = features.compute_features(u).get("is_br", False)
+            except Exception:
+                h = False
+            w.writerow([u, h, "", ""])
+    return len(sample)
 
 
 def _progress(done: int, total: int):
@@ -149,6 +200,10 @@ def main():
                         help=f"Caminho do Excel de saída (default: {DEFAULT_OUTPUT})")
     parser.add_argument("--skip-capture", action="store_true",
                         help="Pula captura HEAD (ssl_valid, url_alive, redirect_chain)")
+    parser.add_argument("--pool-size", type=int, default=300,
+                        help="Tamanho da amostra aleatória do pool bruto para anotação manual (0 = não gerar)")
+    parser.add_argument("--seed", type=int, default=42,
+                        help="Seed da amostragem aleatória (reprodutibilidade)")
     parser.add_argument("--limit", type=int, default=0,
                         help="Limite máximo de URLs a gravar (0 = sem limite)")
     args = parser.parse_args()
@@ -176,6 +231,12 @@ def main():
     for reason, n in rejections.most_common(8):
         print(f"    {reason}: {n}")
 
+    # Pool bruto para anotação manual (seleção independente do léxico)
+    out_base = os.path.splitext(args.output)[0]
+    if args.pool_size:
+        n = _write_annotation_pool(deduped, args.pool_size, args.seed, out_base + "_pool_anotacao.csv")
+        print(f"  Pool de anotação: {n} URLs aleatórias → {out_base}_pool_anotacao.csv")
+
     if not accepted:
         print("\nNenhuma URL BR de qualidade encontrada. Encerrando.")
         return
@@ -184,6 +245,11 @@ def main():
     if args.limit and len(accepted) > args.limit:
         print(f"\n  Limitando a {args.limit} URLs (de {len(accepted)} aceitas)")
         accepted = accepted[: args.limit]
+
+    _write_signals(accepted, out_base + "_selection_signals.csv")
+    print("  Sinais de seleção (estratos):")
+    for k, n in Counter(_selection_signals(r) for r in accepted).most_common(10):
+        print(f"    {k}: {n}")
 
     # 4. Captura HEAD
     if not args.skip_capture:
