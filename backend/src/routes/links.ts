@@ -175,12 +175,13 @@ linksRouter.delete(
   }),
 );
 
-// Evento anônimo de navegação na tela de preview (prosseguir / voltar / denunciar)
+// Evento anônimo de navegação na tela de preview (prosseguir / voltar)
 linksRouter.post(
   '/links/:slug/event',
   asyncHandler(async (req, res) => {
     const { tipo } = req.body ?? {};
-    const allowed = ['clique_prosseguir', 'clique_voltar', 'clique_denunciar'];
+    // Denúncias vão para POST /links/:slug/report (tabela denuncias), não mais para este log.
+    const allowed = ['clique_prosseguir', 'clique_voltar'];
 
     if (!allowed.includes(tipo)) {
       res.status(400).json({ error: 'Tipo de evento invalido' });

@@ -56,8 +56,8 @@ authRouter.post(
       return;
     }
 
-    const result = await pool.query<{ id: string; email: string; password_hash: string }>(
-      'SELECT id, email, password_hash FROM usuarios WHERE email = $1',
+    const result = await pool.query<{ id: string; email: string; password_hash: string; papel: string }>(
+      'SELECT id, email, password_hash, papel FROM usuarios WHERE email = $1',
       [email.toLowerCase()],
     );
 
@@ -72,6 +72,6 @@ authRouter.post(
     const jwtOpts: SignOptions = { expiresIn: env.jwtExpiresIn as SignOptions['expiresIn'] };
     const token = jwt.sign({ userId: user.id, email: user.email }, env.jwtSecret as Secret, jwtOpts);
 
-    res.json({ token, email: user.email });
+    res.json({ token, email: user.email, papel: user.papel });
   }),
 );

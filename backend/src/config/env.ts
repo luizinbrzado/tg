@@ -22,4 +22,8 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET ?? 'lupa-dev-secret-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+  // Denúncias (docs/denuncias-responsabilidade.md)
+  denunciaSessionSecret: process.env.DENUNCIA_SESSION_SECRET ?? process.env.JWT_SECRET ?? 'lupa-dev-secret-change-in-production',
+  denunciaLimiarRevisao: Number(process.env.DENUNCIA_LIMIAR_REVISAO ?? 3),
+  denunciaMaxPorHora: Number(process.env.DENUNCIA_MAX_POR_HORA ?? 10),
 };
