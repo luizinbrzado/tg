@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { createLink, getUserLinks, deleteLink } from '../lib/api';
 import type { LinkSummary } from '../lib/api';
-import { clearSession, getEmail } from '../lib/auth';
+import { clearSession, getEmail, isAdmin } from '../lib/auth';
 import { Button, Card, Input, Badge, CopyButton, LupaLogo } from '../components/ui';
 
 export default function DashboardPage() {
@@ -61,6 +61,7 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between mb-8">
           <LupaLogo className="text-gray-800" />
           <div className="flex items-center gap-3 text-sm text-gray-500">
+            {isAdmin() && <Link to="/admin/denuncias" className="text-blue-600 hover:underline">Denúncias</Link>}
             <span>{email}</span>
             <Button variant="ghost" size="sm" onClick={logout}>Sair</Button>
           </div>

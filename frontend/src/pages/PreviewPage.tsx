@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getLinkDetail, logEvent } from '../lib/api';
+import { getLinkDetail, logEvent, reportLink } from '../lib/api';
+import type { Motivo, Vetor, ReportResult } from '../lib/api';
 import type { LinkDetail, HopDetail } from '../lib/api';
 import { Button, Card, ScoreBar } from '../components/ui';
+import { UrlDisplay } from '../components/UrlDisplay';
+import { ReportPanel } from '../components/ReportPanel';
 
 const SOURCE_LABELS: Record<string, string> = {
   virustotal: 'VirusTotal',
@@ -139,11 +142,14 @@ function SiteScreenshot({ url }: { url: string }) {
   );
 }
 
-function LowRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
+type ReportSubmit = (motivo: Motivo, vetor: Vetor | null, descricao: string) => Promise<ReportResult>;
+
+function LowRiskScreen({ detail, screenshotUrl, onProceed, onBack, onReport }: {
   detail: LinkDetail;
   screenshotUrl?: string | null;
   onProceed: () => void;
   onBack: () => void;
+  onReport: ReportSubmit;
 }) {
   return (
     <div className="max-w-md mx-auto px-4">
@@ -159,7 +165,7 @@ function LowRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
 
       <Card className="p-4 mb-4">
         <p className="text-xs text-gray-500 mb-1">Destino</p>
-        <p className="text-sm text-gray-800 break-all">{detail.urlOriginal}</p>
+        <UrlDisplay url={detail.urlOriginal} />
         <div className="mt-3 flex items-center gap-2">
           <span className="text-xs text-gray-500">Score de risco:</span>
           <span className="text-lg font-bold text-green-600">{detail.scoreFinal ?? 0}/100</span>
@@ -202,6 +208,7 @@ function LowRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
         <Button variant="ghost" size="md" className="w-full" onClick={onBack}>
           Voltar
         </Button>
+        <ReportPanel tier="baixo" onSubmit={onReport} triggerClassName="text-gray-500 hover:text-gray-700" />
       </div>
     </div>
   );
@@ -209,11 +216,12 @@ function LowRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
 
 // ── Tela: risco alto ──────────────────────────────────────────────────────────
 
-function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
+function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack, onReport }: {
   detail: LinkDetail;
   screenshotUrl?: string | null;
   onProceed: () => void;
   onBack: () => void;
+  onReport: ReportSubmit;
 }) {
   const [countdown, setCountdown] = useState(5);
 
@@ -238,7 +246,7 @@ function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
 
         <div className="bg-white rounded-xl p-4 mb-4">
           <p className="text-xs text-gray-500 mb-1">Destino</p>
-          <p className="text-sm text-gray-800 break-all">{detail.urlOriginal}</p>
+          <UrlDisplay url={detail.urlOriginal} />
           <div className="mt-3 flex items-center gap-2">
             <span className="text-xs text-gray-500">Score de risco:</span>
             <span className="text-xl font-bold text-yellow-600">{detail.scoreFinal ?? 0}/100</span>
@@ -269,6 +277,7 @@ function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack }: {
         <Button variant="ghost" size="md" className="w-full" onClick={onBack}>
           ← Voltar (recomendado)
         </Button>
+        <ReportPanel tier="alto" onSubmit={onReport} triggerClassName="text-yellow-700 hover:text-yellow-800" />
       </div>
     </div>
   );
@@ -280,7 +289,7 @@ function CriticalRiskScreen({ detail, screenshotUrl, onBack, onReport }: {
   detail: LinkDetail;
   screenshotUrl?: string | null;
   onBack: () => void;
-  onReport: () => void;
+  onReport: ReportSubmit;
 }) {
   return (
     <div className="max-w-md mx-auto px-4">
@@ -297,7 +306,7 @@ function CriticalRiskScreen({ detail, screenshotUrl, onBack, onReport }: {
 
         <div className="bg-white rounded-xl p-4 mb-4">
           <p className="text-xs text-gray-500 mb-1">URL bloqueada</p>
-          <p className="text-sm text-gray-800 break-all">{detail.urlOriginal}</p>
+          <UrlDisplay url={detail.urlOriginal} />
           <div className="mt-3 flex items-center gap-2">
             <span className="text-xs text-gray-500">Score de risco:</span>
             <span className="text-xl font-bold text-red-600">{detail.scoreFinal ?? 0}/100</span>
@@ -317,9 +326,7 @@ function CriticalRiskScreen({ detail, screenshotUrl, onBack, onReport }: {
         <Button variant="secondary" size="lg" className="w-full" onClick={onBack}>
           ← Voltar
         </Button>
-        <Button variant="ghost" size="sm" className="w-full text-red-500 hover:text-red-600" onClick={onReport}>
-          Reportar este link
-        </Button>
+        <ReportPanel tier="critico" onSubmit={onReport} triggerClassName="text-red-500 hover:text-red-600" />
       </div>
     </div>
   );
@@ -367,10 +374,10 @@ export default function PreviewPage() {
     navigate(-1);
   }
 
-  async function handleReport() {
-    if (!slug) return;
-    await logEvent(slug, 'clique_denunciar').catch(() => {});
-    alert('Denúncia registrada. Obrigado por contribuir com a segurança!');
+  // Erros sobem até o ReportPanel, que mostra a falha em vez de fingir que registrou.
+  async function handleReport(motivo: Motivo, vetor: Vetor | null, descricao: string) {
+    if (!slug) throw new Error('Link inválido');
+    return reportLink(slug, motivo, vetor, descricao);
   }
 
   if (notFound) {
@@ -412,11 +419,11 @@ export default function PreviewPage() {
       )}
 
       {detail?.status === 'analisado' && tier === 'baixo' && (
-        <LowRiskScreen detail={detail} screenshotUrl={screenshotUrl} onProceed={handleProceed} onBack={handleBack} />
+        <LowRiskScreen detail={detail} screenshotUrl={screenshotUrl} onProceed={handleProceed} onBack={handleBack} onReport={handleReport} />
       )}
 
       {detail?.status === 'analisado' && tier === 'alto' && (
-        <HighRiskScreen detail={detail} screenshotUrl={screenshotUrl} onProceed={handleProceed} onBack={handleBack} />
+        <HighRiskScreen detail={detail} screenshotUrl={screenshotUrl} onProceed={handleProceed} onBack={handleBack} onReport={handleReport} />
       )}
 
       {detail?.status === 'analisado' && tier === 'critico' && (

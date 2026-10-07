@@ -41,7 +41,7 @@ export async function register(email: string, senha: string, nome?: string) {
 }
 
 export async function login(email: string, senha: string) {
-  return request<{ token: string; email: string }>('/auth/login', {
+  return request<{ token: string; email: string; papel?: string }>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, senha }),
   });
@@ -73,7 +73,7 @@ export interface HopDetail {
 
 export async function logEvent(
   slug: string,
-  tipo: 'clique_prosseguir' | 'clique_voltar' | 'clique_denunciar',
+  tipo: 'clique_prosseguir' | 'clique_voltar',
 ): Promise<void> {
   await request(`/links/${slug}/event`, {
     method: 'POST',
@@ -109,4 +109,45 @@ export async function getUserLinks(): Promise<LinkSummary[]> {
 
 export async function getLinkDetail(slug: string): Promise<LinkDetail> {
   return request<LinkDetail>(`/links/${slug}`);
+}
+
+// ── denúncias ─────────────────────────────────────────────────────────────────
+
+export type Motivo = 'imita_instituicao' | 'pede_dados' | 'golpe_pix' | 'baixa_arquivo' | 'outro';
+export type Vetor = 'whatsapp' | 'sms' | 'email' | 'redes_sociais' | 'outro' | 'nao_sei';
+export interface ReportResult { status: 'registrada' | 'duplicada' }
+
+export async function reportLink(
+  slug: string,
+  motivo: Motivo,
+  vetor: Vetor | null,
+  descricao: string,
+): Promise<ReportResult> {
+  return request<ReportResult>(`/links/${slug}/report`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo, vetor, descricao: descricao || undefined }),
+  });
+}
+
+export interface DenunciaResumo {
+  slug: string;
+  urlOriginal: string;
+  scoreFinal: number | null;
+  tier: string | null;
+  pendentes: number;
+  total: number;
+  emRevisao: boolean;
+  motivos: Record<string, number>;
+  vetores: Record<string, number>;
+  descricoes: string[];
+  ultimaEm: string;
+  decisao: 'pendente' | 'confirmada' | 'descartada';
+}
+
+export async function getAdminDenuncias(): Promise<{ limiar: number; links: DenunciaResumo[] }> {
+  return request('/admin/denuncias');
+}
+
+export async function reviewDenuncia(slug: string, status: 'confirmada' | 'descartada'): Promise<void> {
+  await request(`/admin/denuncias/${slug}`, { method: 'PATCH', body: JSON.stringify({ status }) });
 }

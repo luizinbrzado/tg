@@ -21,7 +21,7 @@ export default function AuthPage() {
       const result = mode === 'login'
         ? await login(email, senha)
         : await register(email, senha, nome || undefined);
-      saveSession(result.token, result.email);
+      saveSession(result.token, result.email, 'papel' in result ? (result as { papel?: string }).papel : undefined);
       navigate('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro inesperado');

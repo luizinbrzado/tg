@@ -4,6 +4,7 @@ import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
 import LinkDetailPage from './pages/LinkDetailPage';
 import PreviewPage from './pages/PreviewPage';
+import AdminDenunciasPage from './pages/AdminDenunciasPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return isLoggedIn() ? <>{children}</> : <Navigate to="/" replace />;
@@ -27,6 +28,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <LinkDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/denuncias"
+          element={
+            <ProtectedRoute>
+              <AdminDenunciasPage />
             </ProtectedRoute>
           }
         />
