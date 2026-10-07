@@ -2,7 +2,7 @@
 
 Registro cronológico do que foi feito no projeto, para referência com o tutor e para rastrear o que ainda falta antes da defesa.
 
-Última atualização: 2026-09-01
+Última atualização: 2026-10-07
 
 ---
 
@@ -303,7 +303,10 @@ Script de análise ainda não existe — criar `backend/scripts/analyze-experime
 O PTG promete: comparar acurácia com/sem features BR em 4 grupos de 300 URLs (maliciosas BR, benignas BR, maliciosas internacionais, benignas internacionais). Hoje: não há flag para desativar `lexicalBR.ts`, não há URLs internacionais coletadas, `collect-dataset.ts` não rodou na base consolidada.
 
 ### Alta visibilidade
-**A. Inconsistência nos pesos do score.**
+**L. Falso negativo por soma ponderada — CORRIGIDO, validar com orientador.**
+Phishing real (`anahirschle.com.br/css/domains/eovlogin.php`) saiu como "Risco Baixo, 48/100" com Safe Browsing 20/20 e urlscan 20/20. Motivo: a soma diluía vereditos de listas curadas. Correção: piso de score por evidência definitiva (Safe Browsing/PhishTank/URLhaus → 80; urlscan malicious → 50), com `score_aditivo` preservado para o experimento A/B. Detalhes, prints e pontos a validar em `docs/scoring-evidencia-definitiva.md`. Impacto: o Marco 11 deve usar `score_aditivo`.
+
+**A. Inconsistência nos pesos do score — CORRIGIDO em 07/10/2026 (exibição); decisão sobre o Quadro 3 pendente com o orientador.** `SOURCE_MAX` agora reflete os tetos reais (VT 25, urlscan 20, listas 15; soma 105), com teste de consistência. Falta decidir se o Quadro 3 do PTG é atualizado ou se as fontes são recalibradas para somar 100. Antes:
 `SOURCE_MAX` em `scoring.ts` (valores exibidos na UI) não bate com os tetos reais dentro de cada service (`virusTotal.ts`: 25 vs 30 declarado; `urlscan.ts`: 20 vs 15; `phishTankUrlhaus.ts`: 15 vs 10). Soma real dos tetos = 105, não 100.
 
 **D. Schema do dataset incompleto.**
@@ -311,7 +314,7 @@ Quadro 5 do PTG pede `tipo_golpe`, `marca_impersonada`, `vetor_distribuicao`, `i
 
 ### Menores
 - `docs/` vazio (prometido no README)
-- Tabela `denuncias` no banco nunca é usada (botão Reportar grava em `analises`)
+- ~~Tabela `denuncias` nunca usada~~ — CORRIGIDO em 07/10/2026: denúncia estruturada em qualquer tier, com revisão por admin (ver `docs/denuncias-responsabilidade.md`)
 - Criação anônima de link suportada no backend mas não exposta no frontend
 - Meta P95 ≤ 8s provavelmente inatingível com VT free tier serializado globalmente
 - Frontend sem framework de testes configurado
@@ -332,5 +335,11 @@ Com 150 benignas BR e 1.740 maliciosas BR, o dataset está desbalanceado. Pergun
 ### 4. Decisão: anotação manual
 Os campos `tipo_golpe`, `vetor_distribuicao`, `idioma_conteudo` do Quadro 5 não foram coletados automaticamente. Perguntar: *é necessário anotar manualmente um subconjunto (e qual tamanho), ou o dataset pode ser simplificado para os campos disponíveis?*
 
-### 5. Prazo
+### 5a. Denúncias como fonte de rótulos
+Denúncia confirmada por revisor humano alimenta o dataset (campos `tipo_golpe` e `vetor_distribuicao` do Quadro 5). Perguntar: *é metodologicamente aceitável? precisa de dupla revisão com kappa? precisa citar LGPD?* (ver seção 8 de `docs/denuncias-responsabilidade.md`).
+
+### 5. Mudança no algoritmo de scoring (piso por evidência definitiva)
+Mostrar o print (`docs/img/score-aditivo-phishing-classificado-baixo.png`): phishing real classificado como baixo. Perguntar: *a extensão do Quadro 3 com pisos 80/50 é aceitável? Como descrever no texto do TG?*
+
+### 6. Prazo
 O Marco 11 é o único gap científico que a banca vai cobrar. Perguntar ao tutor: *qual é a data limite para ter os resultados do experimento antes da entrega do TG?*
