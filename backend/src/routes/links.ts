@@ -4,7 +4,7 @@ import { pool } from '../db/pool';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requireAuth, optionalAuth } from '../middleware/requireAuth';
 import { createLink, findLinkBySlug, resetAndReanalyze } from '../services/links';
-import { getTier } from '../services/scoring';
+import { getTier, SOURCE_MAX } from '../services/scoring';
 
 export const linksRouter = Router();
 
@@ -107,7 +107,15 @@ linksRouter.get(
       tier: link.score_final != null ? (composicao.tier ?? getTier(link.score_final)) : null,
       hopCritico: composicao.hop_critico ?? null,
       totalHops: composicao.total_hops ?? hopsResult.rows.length,
-      fontes: composicao.fontes ?? null,
+      // O teto exibido vem de SOURCE_MAX no momento da leitura (e não do que ficou gravado na análise),
+      // para links analisados antes de um ajuste de pesos não mostrarem teto desatualizado.
+      fontes: composicao.fontes
+        ? Object.fromEntries(
+            Object.entries(composicao.fontes as Record<string, { score: number; max: number; status: string }>).map(
+              ([k, v]) => [k, { ...v, max: SOURCE_MAX[k] ?? v.max }],
+            ),
+          )
+        : null,
       criadoEm: link.criado_em,
       hops: hopsResult.rows.map((h) => ({
         sequencia: h.sequencia,

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getLinkDetail, retryLink, deleteLink } from '../lib/api';
 import type { LinkDetail } from '../lib/api';
-import { Badge, Card, ScoreBar, Button, CopyButton, LupaLogo } from '../components/ui';
+import { Badge, Card, ScoreBar, Button, CopyButton, LupaLogo, TIER_TONE, tierFromScore, ratioTextClass } from '../components/ui';
 import { UrlDisplay } from '../components/UrlDisplay';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -210,7 +210,7 @@ export default function LinkDetailPage() {
                 <div key={key}>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-gray-600">{SOURCE_LABELS[key] ?? key}</span>
-                    <span className={`tabular-nums ${fonte.score > 0 ? 'text-red-500 font-medium' : 'text-gray-300'}`}>
+                    <span className={`tabular-nums ${ratioTextClass(fonte.score, fonte.max)}`}>
                       {fonte.score}/{fonte.max}
                     </span>
                   </div>
@@ -229,11 +229,12 @@ export default function LinkDetailPage() {
               {detail.hops.map((hop) => {
                 const isRedirect = hop.statusHttp >= 300 && hop.statusHttp < 400;
                 const isCritical = hop.sequencia === detail.hopCritico && (detail.scoreFinal ?? 0) > 0;
+                const tone = TIER_TONE[tierFromScore(hop.scoreParcial)];
                 return (
                   <div
                     key={hop.sequencia}
                     className={`border rounded-lg p-3 text-sm ${
-                      isCritical ? 'border-red-200 bg-red-50' : 'border-gray-100 bg-white'
+                      isCritical ? tone.box : 'border-gray-100 bg-white'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
@@ -247,9 +248,9 @@ export default function LinkDetailPage() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {isCritical && (
-                          <span className="text-xs text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded">pior hop</span>
+                          <span className={`text-xs px-1.5 py-0.5 rounded bg-white/70 ${tone.score}`}>pior hop</span>
                         )}
-                        <span className={`text-xs tabular-nums ${hop.scoreParcial > 0 ? 'text-red-500 font-medium' : 'text-gray-300'}`}>
+                        <span className={`text-xs tabular-nums ${hop.scoreParcial > 0 ? `${tone.score} font-medium` : 'text-gray-300'}`}>
                           {hop.scoreParcial}/100
                         </span>
                       </div>
@@ -260,7 +261,7 @@ export default function LinkDetailPage() {
                         {Object.entries(hop.analise.sources as Record<string, { score: number }>).map(([src, val]) => (
                           <span key={src}>
                             {SOURCE_LABELS[src]?.split(' ')[0] ?? src}:{' '}
-                            <span className={val.score > 0 ? 'text-red-500 font-medium' : ''}>
+                            <span className={val.score > 0 ? `${tone.score} font-medium` : ''}>
                               {val.score}
                             </span>
                           </span>

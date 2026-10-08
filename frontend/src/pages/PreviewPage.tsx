@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getLinkDetail, logEvent, reportLink } from '../lib/api';
 import type { Motivo, Vetor, ReportResult } from '../lib/api';
 import type { LinkDetail, HopDetail } from '../lib/api';
-import { Button, Card, ScoreBar } from '../components/ui';
+import { Button, Card, ScoreBar, TIER_TONE, tierFromScore } from '../components/ui';
 import { UrlDisplay } from '../components/UrlDisplay';
 import { ReportPanel } from '../components/ReportPanel';
 
@@ -37,6 +37,7 @@ function HopChain({ hops, hopCritico }: { hops: HopDetail[]; hopCritico: number 
       <div className="flex flex-col gap-1">
         {hops.map((hop) => {
           const isWorst = hopCritico === hop.sequencia && hop.scoreParcial > 0;
+          const tone = TIER_TONE[tierFromScore(hop.scoreParcial)];
           const isRedirect = hop.statusHttp >= 300 && hop.statusHttp < 400;
           let hostname = hop.url;
           try { hostname = new URL(hop.url).hostname; } catch { /* keep raw */ }
@@ -44,7 +45,7 @@ function HopChain({ hops, hopCritico }: { hops: HopDetail[]; hopCritico: number 
             <div
               key={hop.sequencia}
               className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] ${
-                isWorst ? 'bg-red-50 border border-red-100' : 'bg-gray-50'
+                isWorst ? tone.box : 'bg-gray-50'
               }`}
             >
               <span className="text-gray-300 shrink-0">→</span>
@@ -55,11 +56,11 @@ function HopChain({ hops, hopCritico }: { hops: HopDetail[]; hopCritico: number 
                 {hop.statusHttp}
               </span>
               <span className={`shrink-0 tabular-nums font-medium w-10 text-right ${
-                hop.scoreParcial > 0 ? 'text-red-500' : 'text-gray-300'
+                hop.scoreParcial > 0 ? tone.score : 'text-gray-300'
               }`}>
                 {hop.scoreParcial}/100
               </span>
-              {isWorst && <span className="text-[9px] text-red-400 shrink-0 font-bold">▲</span>}
+              {isWorst && <span className={`text-[9px] shrink-0 font-bold ${tone.marker}`}>▲</span>}
             </div>
           );
         })}
@@ -70,12 +71,40 @@ function HopChain({ hops, hopCritico }: { hops: HopDetail[]; hopCritico: number 
 
 // ── Alertas textuais por fonte ────────────────────────────────────────────────
 
+const HIGH_RISK_COUNTRIES = new Set(['RU', 'CN', 'NG', 'UA', 'KP', 'IR']); // igual a services/whois.ts
+
+// Diz exatamente o que o WHOIS/SSL encontrou no hop mais crítico, em vez de uma frase genérica
+// que sugeria "domínio recente" mesmo quando os pontos vinham só do certificado.
+function describeWhois(hops: HopDetail[] | undefined, hopCritico: number | null): string | null {
+  const hop = hops?.find((h) => h.sequencia === hopCritico) ?? hops?.[hops.length - 1];
+  const w = hop?.analise?.sources?.whois_ssl as
+    | { domainAgeDays?: number | null; sslValid?: boolean | null; country?: string | null }
+    | undefined;
+  if (!hop || !w) return null;
+
+  const motivos: string[] = [];
+  if (typeof w.domainAgeDays === 'number' && w.domainAgeDays < 90) {
+    motivos.push(`domínio registrado há ${w.domainAgeDays} dia${w.domainAgeDays === 1 ? '' : 's'}`);
+  }
+  if (hop.url.startsWith('http:')) motivos.push('o endereço não usa HTTPS');
+  else if (w.sslValid === false) motivos.push('certificado SSL inválido ou não confiável');
+  if (w.country && HIGH_RISK_COUNTRIES.has(w.country)) motivos.push(`registrante em país de alto risco (${w.country})`);
+
+  if (motivos.length === 0) return null;
+  const texto = motivos.join('; ');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 function AlertList({
   fontes,
   variant,
+  hops,
+  hopCritico,
 }: {
   fontes: LinkDetail['fontes'];
   variant: 'alto' | 'critico';
+  hops?: HopDetail[];
+  hopCritico?: number | null;
 }) {
   if (!fontes) return null;
   const active = Object.entries(fontes).filter(([, f]) => f.score > 0);
@@ -92,7 +121,9 @@ function AlertList({
           <span className={`${c.icon} text-sm shrink-0 mt-0.5`}>{c.iconChar}</span>
           <div className="flex-1 min-w-0">
             <p className={`text-xs font-medium ${c.label}`}>{SOURCE_LABELS[key] ?? key}</p>
-            <p className={`text-xs ${c.desc} opacity-80`}>{ALERT_MESSAGES[key]}</p>
+            <p className={`text-xs ${c.desc} opacity-80`}>
+              {(key === 'whois_ssl' ? describeWhois(hops, hopCritico ?? null) : null) ?? ALERT_MESSAGES[key]}
+            </p>
           </div>
           <span className={`text-xs font-medium shrink-0 ${c.score}`}>{fonte.score}/{fonte.max}</span>
         </div>
@@ -259,7 +290,7 @@ function HighRiskScreen({ detail, screenshotUrl, onProceed, onBack, onReport }: 
           </div>
         )}
 
-        <AlertList fontes={detail.fontes} variant="alto" />
+        <AlertList fontes={detail.fontes} variant="alto" hops={detail.hops} hopCritico={detail.hopCritico} />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -319,7 +350,7 @@ function CriticalRiskScreen({ detail, screenshotUrl, onBack, onReport }: {
           </div>
         )}
 
-        <AlertList fontes={detail.fontes} variant="critico" />
+        <AlertList fontes={detail.fontes} variant="critico" hops={detail.hops} hopCritico={detail.hopCritico} />
       </div>
 
       <div className="flex flex-col gap-2">

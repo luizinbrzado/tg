@@ -142,6 +142,28 @@ export function CopyButton({ text, className }: { text: string; className?: stri
   );
 }
 
+export type Tier = 'baixo' | 'alto' | 'critico';
+
+// Limiares do backend (scoring.ts: TIER_THRESHOLDS). O hop é pintado pelo risco DELE, não por uma cor fixa.
+export function tierFromScore(score: number): Tier {
+  if (score >= 80) return 'critico';
+  if (score >= 50) return 'alto';
+  return 'baixo';
+}
+
+export const TIER_TONE: Record<Tier, { box: string; score: string; marker: string }> = {
+  baixo:   { box: 'bg-green-50 border border-green-100',   score: 'text-green-600',  marker: 'text-green-500' },
+  alto:    { box: 'bg-yellow-50 border border-yellow-100', score: 'text-yellow-600', marker: 'text-yellow-500' },
+  critico: { box: 'bg-red-50 border border-red-100',       score: 'text-red-500',    marker: 'text-red-400' },
+};
+
+// Cor do número "pontos/teto" de uma fonte: proporcional ao quanto da fonte foi usado (igual à barra).
+export function ratioTextClass(score: number, max: number): string {
+  const pct = max > 0 ? (score / max) * 100 : 0;
+  if (score <= 0) return 'text-gray-300';
+  return pct >= 50 ? 'text-red-500 font-medium' : 'text-yellow-600 font-medium';
+}
+
 export function ScoreBar({ score, max }: { score: number; max: number }) {
   const pct = max > 0 ? Math.round((score / max) * 100) : 0;
   return (
