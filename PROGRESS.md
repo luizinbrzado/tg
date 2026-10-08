@@ -312,6 +312,19 @@ Phishing real (`anahirschle.com.br/css/domains/eovlogin.php`) saiu como "Risco B
 **D. Schema do dataset incompleto.**
 Quadro 5 do PTG pede `tipo_golpe`, `marca_impersonada`, `vetor_distribuicao`, `idioma_conteudo`. Esses campos não são coletados automaticamente.
 
+### Auditoria do PTG (07/10/2026)
+O levantamento completo do que foi feito, do que falta e de onde divergimos do PTG está em `docs/auditoria-ptg-vs-implementacao.md`; o roteiro de prints, diagramas, tabelas e seções do TG (Modelo TG ADS) está em `docs/roteiro-tg.md`. Resumo das pendências críticas: experimento A/B sem dados; benignas BR insuficientes (150 de 300); kappa e anotação manual; publicação no Zenodo; métricas de 3.6 (P95, cobertura por hop) não medidas; avaliação com usuários (recomendada pelo Modelo); texto do Quadro 3 a corrigir.
+
+**Benignas BR completas (08/10/2026):** 300 (150 iniciais + 150 novas em 2 estratos), ver `docs/benignas-br-adicionais.md`. **Fontes prometidas (CERT.br, SaferNet, PhishTank, URLhaus):** verificação e justificativa em `docs/fontes-prometidas-no-ptg.md`.
+
+**Conteúdo já definido para o TG** (decisões de escopo, o que entra por capítulo, números verificados e o que não afirmar): `docs/conteudo-do-tg.md`.
+
+**Feito em 07/10/2026 a partir da auditoria:** urlscan passou a submeter URLs sem scan recente (`docs/urlscan-submissao.md`); `idioma_conteudo` e snapshot do HTML entram no pipeline do dataset (`lupa_pipeline/content.py`).
+
+### Docker (item K): CONCLUÍDO em 08/10/2026
+Tudo roda em containers (API, worker, frontend, banco, Redis, migrations, e as ferramentas do dataset em perfil `tools`), com reinício automático.
+Detalhes, validação e limites em `docs/docker.md`.
+
 ### Menores
 - `docs/` vazio (prometido no README)
 - ~~Tabela `denuncias` nunca usada~~ — CORRIGIDO em 07/10/2026: denúncia estruturada em qualquer tier, com revisão por admin (ver `docs/denuncias-responsabilidade.md`)

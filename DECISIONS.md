@@ -44,3 +44,65 @@
 - **Responsabilidade:** sessão anônima = HMAC-SHA256(segredo, IP|user-agent|dia), sem IP em texto (LGPD); índice único (link, sessão) + limite de 10/h por IP no Redis (falha aberta); descrição sanitizada. A denúncia **não altera o score** (evita ataque de reputação): só aciona revisão humana; ≥ 3 sessões distintas marcam o link "em revisão". Só denúncias **confirmadas** por admin entram no dataset (`scripts/export-denuncias.ts`, `source = denuncia_usuario`).
 - **UI:** painel de denúncia no preview (motivo obrigatório, vetor e detalhes opcionais, texto explicando o destino, erro visível, foco/Esc), e tela `/admin/denuncias` (somente admin; URL sempre não clicável).
 - **Limites e riscos:** ver `docs/denuncias-responsabilidade.md` (NAT/CGNAT, limiar 3 não calibrado, revisor único, texto livre não filtrado). Migration `1783000000000_denuncias-revisao`.
+
+## 2026-10-07 — urlscan passa a submeter URLs sem scan recente
+
+- **O que mudou:** `analyzeWithUrlscan` busca o scan do domínio; se não houver um com ≤ 7 dias, **submete a URL** (`/scan`, visibilidade `unlisted`) e espera o veredito (até 60 s). O resultado informa `origem` (`busca` | `submissao`). Configurável por `URLSCAN_*`; `URLSCAN_SUBMIT=false` restaura o comportamento anterior.
+- **Motivo:** o PTG promete screenshot e veredito em sandbox, mas o código só consultava scans de terceiros; links novos (phishing recente) saíam `not_found` com score 0, sem screenshot. Detalhes, validação real (28,5 s) e riscos em [`docs/urlscan-submissao.md`](docs/urlscan-submissao.md).
+- **Custos assumidos:** +15 a 60 s por URL nova (P95 de 8 s já era inviável), consumo da cota diária e envio da URL a um terceiro (LGPD). A validar com o orientador.
+
+## 2026-10-07 — `idioma_conteudo` e snapshot do HTML no pipeline do dataset
+
+- **O que mudou:** novo `lupa_pipeline/content.py` lê o HTML da URL (GET limitado a 300 KB, sem executar JavaScript), detecta o idioma (`pt-BR`, `pt`, `en`, `es`, `misto`, `outro`, `desconhecido`, `indisponivel`) e grava um snapshot `.html.gz` em `lupa_pipeline/snapshots/` (fora do git). Integrado a `fetch_independent.py`, `fetch_phishdb.py` e à planilha mestra (colunas 16 e 17); `enrich_content.py` enriquece CSVs antigos; `collect-dataset.ts` repassa a coluna.
+- **Motivo:** o Quadro 5 do PTG exige `idioma_conteudo` e o pipeline só fazia `HEAD`, então nada guardava o conteúdo. O snapshot também atende à promessa de "preservação do HTML" (65% dos domínios maliciosos vivem < 24 h).
+- **Método:** o **texto visível** decide (palavras funcionais pt/en/es); o atributo `lang` só cobre páginas com pouco texto, porque kits de phishing copiados costumam trazer `lang` errado. `pt-BR` × `pt` por marcadores brasileiros (R$, CPF, Pix, +55, "você"...).
+- **Limites:** só URLs **vivas** têm idioma (nos testes, 21 de 60 "vivas pela captura HEAD" renderizaram HTML; o resto virou `indisponivel`). Em sites legítimos comprometidos, o idioma detectado é o do **site hospedeiro** (404, "conta suspensa"), não necessariamente o da isca. Heurística sem biblioteca de detecção de idioma, validada por 13 testes e conferência manual de 21 páginas; sem medida formal de acurácia.
+
+## 2026-10-07 — Meta-refresh: decodificar entidades HTML (bug de contagem de hops)
+
+- **O que mudou:** `extractMetaRefresh` passa a decodificar entidades HTML (`&amp;`, `&quot;`, `&#NN;`...) na URL do `<meta refresh>`. Testes novos em `tests/redirects.test.ts`.
+- **Motivo:** `api.whatsapp.com/send` repete um meta-refresh para si mesma com `&amp;` na query; sem decodificar, cada volta gerava uma URL "nova" (`amp;` acumulando) e a cadeia ia até o limite de 15 hops. A cadeia real de `whatsapp.sebododisco.com.br` passou de 15 para 7 hops. O bug inflava hops, tempo de análise e cobertura por hop.
+- **Detalhes e URLs de teste:** [`docs/urls-de-teste-hops.md`](docs/urls-de-teste-hops.md).
+
+## 2026-10-07 — Certificado TLS inválido não derruba mais a análise
+
+- **O que mudou:** `followRedirects` tenta com validação de certificado; se falhar por erro de certificado, repete **sem validar** só para seguir a cadeia, marca o hop (`tlsInvalido`, `tlsErro`) e o processor grava `hop.analise.tls`. Não altera o score (o WHOIS/SSL já pontua o certificado inválido; evita dupla contagem).
+- **Motivo:** phishing com certificado ruim é comum; antes a análise falhava com `unable to verify the first certificate` e o link ficava com erro, ou seja, o sistema ficava cego justamente nesses casos.
+- **Risco assumido:** a requisição sem validação só lê texto (sem JavaScript, corpo limitado a 4 KB) e não envia dados do usuário. Registrar na ética/ameaças.
+- **Descoberta:** os três destinos testados devolvem `403`, e o resultado é o mesmo com o UA do Lupa, o de navegador e o do `curl`: **não é bloqueio por User-Agent**; respostas idênticas entre domínios apontam para o provedor de hospedagem (causa indeterminada). Decisão: **não contornar** (sem proxies/rotação de IP nem navegador headless); medir e reportar a taxa de 4xx/5xx como resultado.
+
+## 2026-10-07 — Interface: cor por risco do hop e texto do WHOIS/SSL descritivo
+
+- **O que mudou:** o quadro do hop e os números por fonte passam a ser coloridos pelo risco (verde/amarelo/vermelho, limiares 50 e 80), não mais por uma cor fixa; o alerta do WHOIS/SSL descreve o que ocorreu (idade do domínio, certificado, HTTPS, país) em vez de uma frase genérica.
+- **Motivo:** nos prints de teste, um link de risco baixo (3/100) exibia o hop em vermelho, contradizendo a tela verde, e o texto "domínio recentemente registrado" aparecia quando os pontos vinham só do certificado.
+- **Achados:** a idade do domínio vem `null` em `.br` e `.ink`; e a verificação de SSL do Node reprova sites legítimos com cadeia de certificados incompleta (falso positivo). Ver `docs/prints-do-sistema.md`, itens 5 e 6.
+
+## 2026-10-08 — URLhaus: de API por URL (exige chave) para o feed público
+
+- **O que mudou:** novo `urlhausFeed.ts` carrega o feed `csv_recent` do URLhaus (sem chave), mantém um índice em memória renovado a cada hora e informa `urlhausDisponivel`. `phishTankUrlhaus.ts` usa esse índice no lugar de `POST /v1/url/`. Feed inacessível → resultado marcado como indisponível (não "limpo") e cache de 1 h.
+- **Motivo (defeito silencioso):** a API por URL passou a responder `{"error":"Unauthorized"}`; o código lia só `query_status`, tratava como "sem registro" e gravava `ok`. O URLhaus não contribuiu com pontos por um período desconhecido, sem aviso.
+- **Limite:** o feed cobre os últimos 30 dias. Testes: 6 em `phishTankUrlhaus.test.ts` (inclui feed indisponível e CSV).
+- **Fontes prometidas no PTG:** CERT.br e SaferNet só publicam agregados; PhishTank bloqueia o download em massa (429) e só permite consulta por URL; URLhaus tem 42 URLs `.br` em 72.475 (todas malware). Justificativa e texto pronto em [`docs/fontes-prometidas-no-ptg.md`](docs/fontes-prometidas-no-ptg.md).
+
+## 2026-10-08 — Benignas BR adicionais: dois estratos e filtro de conteúdo impróprio
+
+- **O que foi feito:** `lupa_pipeline/fetch_benign_br.py` coleta benignas BR em dois estratos, gravados em `benign_br_extra_export.csv`: `institucional_dificil` (páginas reais de bancos, governo, e-commerce, telecom e seguros com caminho tipo `/pix`, `/boleto`, `/seguranca`) e `popular` (próximos domínios `.br` do Tranco ainda não usados, por ordem de ranking).
+- **Motivo:** as 150 benignas iniciais eram páginas iniciais de sites populares: um conjunto fácil, que subestimaria falsos positivos do léxico BR. O estrato difícil é **adversarial de propósito**; os falsos positivos devem ser reportados **por estrato**.
+- **Verificações:** o site deve responder (HTTP < 400, HTML), o domínio registrável não pode mudar após redirecionamentos, domínios que respondem 200 a qualquer caminho (soft-404) perdem os caminhos, e o **texto da página precisa falar do assunto do caminho** (≥ 3 ocorrências da palavra).
+- **Erro meu, corrigido:** o primeiro filtro de conteúdo impróprio bloqueava por trechos do nome e **excluiu por engano `riovagas.com.br`, que é um site de empregos**; também deixou passar sites adultos (`redtube`, `xvideos`...). O filtro por trecho ainda bloquearia `transparencia.gov.br` ("trans") e Betim ("bet"). Foi trocado por: trechos longos e inequívocos, palavras curtas só como palavra inteira do host, prefixos de marcas de apostas e checagem do **conteúdo** da página. Testado com 20 casos (inclui falsos positivos conhecidos).
+- **Decisão sobre apostas (08/10/2026):** apostas reguladas **não** são excluídas (legais; o vocabulário delas é exatamente o que o léxico penaliza); excluí-las baixaria artificialmente o FP. O filtro barra só adulto explícito e pirataria (7 de 300 candidatos, 2,3%) e registra as exclusões.
+- **Resultado:** 150 benignas (71 difíceis + 79 populares); com as 150 iniciais, o grupo benignas BR chega a **300**. Detalhes em [`docs/benignas-br-adicionais.md`](docs/benignas-br-adicionais.md).
+- **Limite assumido:** a seleção é automática; não houve curadoria manual de todas as URLs. Recomenda-se revisar uma amostra (10% a 20%) antes de publicar.
+
+## 2026-10-08 — Esclarecimento sobre a chave do urlscan
+
+- A chave do `backend/.env` é válida e sempre funcionou. A busca e a leitura de resultados são públicas (HTTP 200 com e sem chave); o código antigo só fazia isso, então a chave não mudava o resultado. Ela só é indispensável para **submeter** scans, o que o Lupa passou a fazer em 07/10.
+- O 403 de `verdicts.overall.malicious` era limitação do plano gratuito para aquele campo de busca, não de autenticação.
+- Cotas da chave: 100 submissões `unlisted` por hora e 1.000 por dia. Registrado em [`docs/urlscan-submissao.md`](docs/urlscan-submissao.md).
+
+## 2026-10-08 — Tudo em Docker (sai do stand-by)
+
+- **O que mudou:** `docker-compose.yml` agora sobe `postgres`, `redis`, `migrate` (job), `api`, `worker` e `frontend` (nginx); `pipeline` e `collect` (perfil `tools`) rodam a coleta do dataset e a avaliação sem nada instalado no Windows. Dockerfiles: `backend/Dockerfile` (uma imagem para API, worker e migrations), `frontend/Dockerfile` (build do Vite + nginx com proxy de `/api`), `lupa_pipeline/Dockerfile` (Python). `.dockerignore` mantém segredos e dados fora das imagens.
+- **Motivo:** o PTG promete Docker e Compose "para reprodutibilidade" (3.1), mas só o banco e o Redis estavam em container; API, worker e frontend rodavam por `npm run dev:*`, não sobreviviam a reinícios e brigavam por portas (a 3000 estava ocupada por outro projeto). Decisão tomada pelo usuário em 08/10/2026, revertendo o stand-by de 07/10.
+- **Defeito encontrado e corrigido:** atrás do nginx a API enxergava o IP do gateway (`172.19.0.1`) como o de todos os usuários, quebrando o limite por IP e o hash de sessão das denúncias. Adicionado `TRUST_PROXY`; a primeira versão da conversão falhou por uma regex errada (`/^d+$/`) e foi pega ao testar com IPs diferentes; corrigido, com `tests/env.test.ts`.
+- **Validação:** fluxo completo pelo nginx; 93 testes do backend e 13 do pipeline passam dentro dos containers. Limites (X-Forwarded-For forjável na porta direta, sem TLS, `tsx` em produção) em [`docs/docker.md`](docs/docker.md).
