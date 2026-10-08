@@ -1,0 +1,7 @@
+
+# Arquivos lidos dentro de containers Linux: sempre LF (CRLF quebra Dockerfile, nginx e scripts no build)
+Dockerfile* text eol=lf
+**/Dockerfile* text eol=lf
+*.conf text eol=lf
+docker-compose*.yml text eol=lf
+.dockerignore text eol=lf
