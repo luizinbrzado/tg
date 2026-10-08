@@ -71,10 +71,19 @@ PROGRESS.md       Registro cronológico do progresso, para acompanhamento com o 
 ### Pré-requisitos
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado e rodando (no Windows, com backend WSL2 habilitado — se `wsl --status` falhar, rode `wsl --install` ou habilite as features "Subsistema do Windows para Linux" e "Plataforma de Máquina Virtual" e reinicie).
-- Node.js 20+ e npm.
+- Node.js 20+ e npm (só para o modo sem Docker).
 - Python 3.x — **só necessário** se for mexer no `lupa_pipeline/` (coleta do dataset); não é usado para rodar a plataforma.
 
-### Passo a passo
+### Com Docker (recomendado: nada roda fora dos containers)
+```bash
+cp backend/.env.example backend/.env     # preencha JWT_SECRET e as chaves de API (tabela abaixo)
+docker compose up -d --build             # banco, Redis, migrations, API, worker e frontend
+```
+Aplicação em `http://localhost:5173`; API em `http://localhost:3001`. Os serviços reiniciam sozinhos com o Docker Desktop.
+Ferramentas do dataset (`docker compose run --rm pipeline ...`, `collect`) e detalhes: [`docs/docker.md`](docs/docker.md).
+
+### Sem Docker (apenas para desenvolvimento do código)
+Passo a passo
 
 ```bash
 # 1. Infraestrutura — Postgres (porta 5433 no host) + Redis (6379)

@@ -59,14 +59,16 @@ Monorepo com npm workspaces (`backend` + `frontend`). O worker do BullMQ vive de
 
 ## Setup local
 
+**Tudo roda em Docker** (decisão de 08/10/2026): não inicie API, worker nem Vite por fora (`npm run dev:*`). Detalhes em `docs/docker.md`.
+
 ```bash
-docker compose up -d              # Postgres (porta 5433 no host!) + Redis (6379)
-npm install                       # workspaces: backend + frontend
-npm run migrate --workspace=backend   # aplica as 5 migrations
-npm run dev:backend               # API em :3000
-npm run dev:worker --workspace=backend  # worker BullMQ (processo separado)
-npm run dev:frontend              # Vite dev server em :5173
+docker compose up -d --build        # postgres, redis, migrate, api (:3001), worker, frontend (:5173)
+docker compose exec api npx jest    # testes do backend, dentro do container
+docker compose run --rm pipeline lupa_pipeline.fetch_independent --target 500   # coleta do dataset (Python)
+docker compose run --rm collect --input ../lupa_pipeline/base_export_consolidado.csv   # avaliação contra a API
 ```
+
+A aplicação fica em `http://localhost:5173` e a API em `http://localhost:3001` (a 3000 do host estava ocupada por outro projeto). Atrás do nginx é preciso `TRUST_PROXY=1` (número).
 
 `backend/.env` (gitignored) tem `DATABASE_URL`, `REDIS_URL`, `PORT`, `JWT_SECRET`, `VIRUSTOTAL_API_KEY`, `GOOGLE_SAFE_BROWSING_API_KEY`, `URLSCAN_API_KEY`, `PHISHTANK_API_KEY` (não usada — PhishTank funciona sem chave via endpoint anônimo). Postgres do Lupa está na porta **5433** no host, não 5432 — havia um Postgres nativo do Windows já ocupando 5432 na máquina de dev.
 

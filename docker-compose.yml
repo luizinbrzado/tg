@@ -1,3 +1,34 @@
+# Lupa: tudo roda em containers (nada precisa rodar por fora do Docker).
+#
+#   docker compose up -d --build        sobe banco, Redis, migrations, API, worker e frontend
+#   http://localhost:5173               aplicação (nginx; proxy de /api para a API)
+#   http://localhost:3001               API direta (links curtos: http://localhost:3001/<slug>)
+#
+# Ferramentas (não sobem sozinhas; usar `run`):
+#   docker compose run --rm pipeline lupa_pipeline.fetch_independent --target 500
+#   docker compose run --rm collect --input ../lupa_pipeline/base_export_consolidado.csv
+#
+# Segredos: backend/.env (chaves das APIs). DATABASE_URL e REDIS_URL são sobrescritos abaixo para apontar
+# para os serviços do compose. Veja docs/docker.md.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: lupa-backend
+  env_file:
+    - path: backend/.env
+      required: false
+  environment: &backend-env
+    DATABASE_URL: postgres://${POSTGRES_USER:-lupa}:${POSTGRES_PASSWORD:-lupa}@postgres:5432/${POSTGRES_DB:-lupa}
+    REDIS_URL: redis://redis:6379
+    PORT: "3000"
+    BASE_URL: http://localhost:3001
+    FRONTEND_URL: http://localhost:5173
+    # Atrás do nginx, o IP real do cliente vem em X-Forwarded-For (limite de requisições e hash de sessão das denúncias)
+    TRUST_PROXY: "1"
+  restart: unless-stopped
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -30,6 +61,92 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  # Aplica as migrations e termina (as demais dependem do término com sucesso)
+  migrate:
+    <<: *backend
+    container_name: lupa-migrate
+    command: ["npx", "node-pg-migrate", "up"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    container_name: lupa-api
+    command: ["npx", "tsx", "src/index.ts"]
+    ports:
+      - "3001:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  worker:
+    <<: *backend
+    container_name: lupa-worker
+    command: ["npx", "tsx", "src/worker/index.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: lupa-frontend
+    container_name: lupa-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # ── Ferramentas (perfil "tools": não sobem com `up`) ──────────────────────────
+
+  # Pipeline Python de coleta do dataset. ./ montado em /app: o código e as saídas ficam no repositório.
+  pipeline:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: lupa_pipeline/Dockerfile
+    image: lupa-pipeline
+    working_dir: /app
+    volumes:
+      - .:/app
+
+  # Avaliação do dataset contra a API (scripts/collect-dataset.ts)
+  collect:
+    <<: *backend
+    profiles: ["tools"]
+    container_name: lupa-collect
+    restart: "no"
+    working_dir: /app/backend
+    entrypoint: ["npx", "tsx", "scripts/collect-dataset.ts"]
+    environment:
+      <<: *backend-env
+      LUPA_API: http://api:3000
+    volumes:
+      - ./lupa_pipeline:/app/lupa_pipeline
+      - ./dataset:/app/dataset
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   postgres_data:

@@ -8,6 +8,10 @@ import { denunciasRouter } from './routes/denuncias';
 
 export const app = express();
 
+// Atrás do nginx, req.ip deve ser o cliente real (X-Forwarded-For), senão o limite por IP e o hash de sessão das
+// denúncias tratariam todos os usuários como um só.
+if (env.trustProxy !== undefined) app.set('trust proxy', env.trustProxy);
+
 app.use(express.json());
 app.use(healthRouter);
 app.use(authRouter);
