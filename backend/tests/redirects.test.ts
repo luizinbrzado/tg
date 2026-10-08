@@ -1,4 +1,4 @@
-import { followRedirects, HttpRequester } from '../src/services/redirects';
+import { followRedirects, HttpRequester, tlsCertErrorCode } from '../src/services/redirects';
 
 function makeRequester(responses: Record<string, { statusCode: number; location?: string; body?: string }>): HttpRequester {
   return async (url: string) => {
@@ -63,6 +63,52 @@ describe('followRedirects', () => {
     const hops = await followRedirects('https://hop.com/0', req);
 
     expect(hops).toHaveLength(15);
+  });
+
+  it('segue a cadeia mesmo com certificado invalido e marca o hop como tlsInvalido', async () => {
+    const req: HttpRequester = async (url) => {
+      if (url === 'https://curto.io/x') return { statusCode: 301, headers: { location: 'https://phishing.test/login' }, body: '' };
+      return { statusCode: 200, headers: {}, body: '', tlsInvalido: true, tlsErro: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' };
+    };
+    const hops = await followRedirects('https://curto.io/x', req);
+    expect(hops).toHaveLength(2);
+    expect(hops[0].tlsInvalido).toBeUndefined();
+    expect(hops[1].tlsInvalido).toBe(true);
+    expect(hops[1].tlsErro).toBe('UNABLE_TO_VERIFY_LEAF_SIGNATURE');
+  });
+
+  it('classifica apenas erros de certificado como candidatos a nova tentativa sem validacao', () => {
+    expect(tlsCertErrorCode({ code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' })).toBe('UNABLE_TO_VERIFY_LEAF_SIGNATURE');
+    expect(tlsCertErrorCode({ code: 'CERT_HAS_EXPIRED' })).toBe('CERT_HAS_EXPIRED');
+    expect(tlsCertErrorCode({ code: 'ECONNREFUSED' })).toBeNull();
+    expect(tlsCertErrorCode({ code: 'ENOTFOUND' })).toBeNull();
+    expect(tlsCertErrorCode(new Error('timeout'))).toBeNull();
+    expect(tlsCertErrorCode(null)).toBeNull();
+  });
+
+  it('decodifica &amp; no meta-refresh (URL com query)', async () => {
+    const req = makeRequester({
+      'https://a.com': {
+        statusCode: 200,
+        body: '<meta http-equiv="refresh" content="0; url=https://b.com/p?x=1&amp;y=2">',
+      },
+      'https://b.com/p?x=1&y=2': { statusCode: 200 },
+    });
+    const hops = await followRedirects('https://a.com', req);
+    expect(hops.map((h) => h.url)).toEqual(['https://a.com', 'https://b.com/p?x=1&y=2']);
+  });
+
+  it('meta-refresh para a propria pagina (com &amp;) encerra como loop, sem inflar a cadeia', async () => {
+    // caso real: api.whatsapp.com/send repete o meta-refresh para si mesma
+    const self = 'https://wa.test/send/?phone=1&text&type=phone_number';
+    const req = makeRequester({
+      [self]: {
+        statusCode: 200,
+        body: '<meta http-equiv="refresh" content="0; url=https://wa.test/send/?phone=1&amp;text&amp;type=phone_number">',
+      },
+    });
+    const hops = await followRedirects(self, req);
+    expect(hops).toHaveLength(1);
   });
 
   it('segue meta-refresh quando o status e 200', async () => {

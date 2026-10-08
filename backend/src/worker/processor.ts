@@ -39,6 +39,8 @@ async function analyzeHop(hop: HopResult): Promise<void> {
   hop.analise = {
     scoreAditivo,
     escalonamento,
+    // Só informativo: o impacto no score já vem do WHOIS/SSL (evita contar duas vezes)
+    tls: hop.tlsInvalido ? { invalido: true, erro: hop.tlsErro ?? null } : { invalido: false, erro: null },
     sources: {
       virustotal: vt,
       safe_browsing: gsb,
