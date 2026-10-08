@@ -43,7 +43,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from . import capture, config, features, writer
+from . import capture, config, content, features, writer
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +67,7 @@ OUT_COLUMNS = [
     "encoding_obfuscation", "ssl_valid", "redirect_chain_length", "url_alive_at_capture",
     "source", "source_id", "discovery_date", "capture_date",
     "selection_basis", "lexical_is_br", "lexical_reason", "annotator_is_target_br",
+    "idioma_conteudo", "snapshot_sha256",
 ]
 
 _FILE_EXTS = (".exe", ".zip", ".dll", ".ps1", ".bat", ".msi", ".jar", ".apk", ".rar", ".7z", ".iso")
@@ -205,6 +206,13 @@ def _progress(done: int, total: int):
         print()
 
 
+def _progress_content(done: int, total: int):
+    sys.stdout.write(f"\r  Conteúdo: {done}/{total}")
+    sys.stdout.flush()
+    if done == total:
+        print()
+
+
 def main():
     _setup_logging()
     ap = argparse.ArgumentParser(description="Coleta maliciosas com seleção independente do léxico (país de hospedagem)")
@@ -212,6 +220,7 @@ def main():
     ap.add_argument("--target", type=int, default=500, help="Máximo de URLs a gravar (0 = sem limite)")
     ap.add_argument("--max-pages", type=int, default=PHISHSTATS_MAX_PAGES, help="Páginas do PhishStats (100 URLs/página)")
     ap.add_argument("--skip-capture", action="store_true", help="Pula captura HEAD")
+    ap.add_argument("--skip-content", action="store_true", help="Pula leitura do conteúdo (idioma_conteudo e snapshot do HTML)")
     ap.add_argument("--no-urlscan", action="store_true")
     ap.add_argument("--no-phishstats", action="store_true")
     args = ap.parse_args()
@@ -267,6 +276,14 @@ def main():
         for r, c in zip(rows, results):
             r.update(ssl_valid=c.ssl_valid, redirect_chain_length=c.redirect_chain_length,
                      url_alive_at_capture=c.url_alive_at_capture)
+    # Idioma do conteúdo (Quadro 5) + snapshot do HTML. Só vale tentar nas URLs vivas.
+    for r in rows:
+        r.update(idioma_conteudo="indisponivel", snapshot_sha256="")
+    if not args.skip_content:
+        alvo = [r for r in rows if args.skip_capture or r.get("url_alive_at_capture")]
+        print(f"[3b/4] Conteúdo e idioma ({len(alvo)} URLs vivas de {len(rows)})...")
+        for r, c in zip(alvo, content.fetch_content_batch([r["url"] for r in alvo], progress_callback=_progress_content)):
+            r.update(idioma_conteudo=c.idioma_conteudo, snapshot_sha256=c.snapshot_sha256)
     today = date.today().isoformat()
     for i, r in enumerate(rows, 1):
         r["id"] = f"indep-{i:04d}"
@@ -284,6 +301,7 @@ def main():
           " — o restante só existe por seleção independente")
     print("  Top lexical_reason:", Counter((r["lexical_reason"].split(":")[0] or "nenhum") for r in rows).most_common(5))
     print("  Top TLDs:", Counter(r["tld"] for r in rows).most_common(8))
+    print("  idioma_conteudo:", dict(Counter(r["idioma_conteudo"] for r in rows)))
     if not args.skip_capture:
         print(f"  Vivas: {sum(1 for r in rows if r['url_alive_at_capture'])}/{len(rows)}")
     # Threads de captura presas em servidores lentos não devem segurar o encerramento.

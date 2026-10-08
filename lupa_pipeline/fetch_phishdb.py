@@ -36,7 +36,7 @@ from datetime import date
 
 import requests
 
-from . import capture, config, features, quality, writer
+from . import capture, config, content, features, quality, writer
 
 log = logging.getLogger(__name__)
 
@@ -204,6 +204,8 @@ def main():
                         help="Tamanho da amostra aleatória do pool bruto para anotação manual (0 = não gerar)")
     parser.add_argument("--seed", type=int, default=42,
                         help="Seed da amostragem aleatória (reprodutibilidade)")
+    parser.add_argument("--skip-content", action="store_true",
+                        help="Pula leitura do conteúdo (idioma_conteudo e snapshot do HTML)")
     parser.add_argument("--limit", type=int, default=0,
                         help="Limite máximo de URLs a gravar (0 = sem limite)")
     args = parser.parse_args()
@@ -273,6 +275,16 @@ def main():
             row["ssl_valid"] = None
             row["url_alive_at_capture"] = None
             row["redirect_chain_length"] = None
+
+    # 4b. Idioma do conteúdo (Quadro 5) + snapshot do HTML, só nas URLs vivas
+    for row in accepted:
+        row["idioma_conteudo"], row["snapshot_sha256"] = "indisponivel", ""
+    if not args.skip_content:
+        alvo = [r for r in accepted if args.skip_capture or r.get("url_alive_at_capture")]
+        print(f"\n[4b/5] Conteúdo e idioma ({len(alvo)} URLs vivas de {len(accepted)})...")
+        for row, c in zip(alvo, content.fetch_content_batch([r["url"] for r in alvo])):
+            row["idioma_conteudo"], row["snapshot_sha256"] = c.idioma_conteudo, c.snapshot_sha256
+        print("  idioma_conteudo:", dict(Counter(r["idioma_conteudo"] for r in accepted)))
 
     # 5. Salvar na cópia da mestra
     print(f"\n[5/5] Preparando cópia da mestra → {args.output}")

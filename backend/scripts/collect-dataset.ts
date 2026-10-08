@@ -63,6 +63,8 @@ interface PipelineRow {
   redirectChainCapture: number | null;
   urlAliveAtCapture: boolean | null;
   discoveryDate: string;
+  idiomaConteudo: string;
+  benignStratum: string; // benignas: institucional_dificil | popular (reportar FP por estrato)
 }
 
 interface DatasetEntry extends PipelineRow {
@@ -168,6 +170,8 @@ function readPipelineCsv(filePath: string): PipelineRow[] {
       redirectChainCapture:toInt(row['redirect_chain_length'] ?? ''),
       urlAliveAtCapture:   toBool(row['url_alive_at_capture'] ?? ''),
       discoveryDate:       row['discovery_date']         ?? '',
+      idiomaConteudo:      row['idioma_conteudo']        ?? '',
+      benignStratum:       row['benign_stratum']         ?? '',
     });
   }
 
@@ -275,7 +279,7 @@ const CSV_HEADER = [
   'domain', 'tld', 'url_length', 'subdomain_count',
   'has_ip_in_url', 'encoding_obfuscation',
   'ssl_valid_capture', 'redirect_chain_capture', 'url_alive_at_capture',
-  'discovery_date',
+  'discovery_date', 'idioma_conteudo', 'benign_stratum',
   // Resultados Lupa
   'slug', 'status', 'score_final', 'tier', 'total_hops',
   'score_virustotal', 'score_safe_browsing', 'score_urlscan',
@@ -300,6 +304,8 @@ function toCSVRow(e: DatasetEntry): string {
     v(e.redirectChainCapture),
     v(e.urlAliveAtCapture),
     e.discoveryDate,
+    e.idiomaConteudo,
+    e.benignStratum,
     v(e.slug),
     v(e.status),
     v(e.scoreFinal),

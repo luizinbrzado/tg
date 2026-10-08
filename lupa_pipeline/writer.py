@@ -24,6 +24,7 @@ BASE_HEADERS = [
     "has_ip_in_url", "encoding_obfuscation", "ssl_valid",
     "redirect_chain_length", "url_alive_at_capture",
     "source", "source_id", "discovery_date", "capture_date",
+    "idioma_conteudo", "snapshot_sha256",
 ]
 
 MALICIOUS_SOURCES = {"openphish", "urlhaus", "phishtank", "safernet", "urlscan"}
@@ -93,6 +94,9 @@ def write_to_master(rows: Iterable[dict], master_path: str | None = None) -> dic
     if "base" not in wb.sheetnames:
         raise RuntimeError(f"Aba 'base' não encontrada em {path}")
     ws = wb["base"]
+    for col, name in ((16, "idioma_conteudo"), (17, "snapshot_sha256")):
+        if ws.cell(row=1, column=col).value is None:
+            ws.cell(row=1, column=col, value=name)
 
     state = read_master_state(path)
     existing_urls = set(state.existing_urls)
@@ -133,6 +137,8 @@ def write_to_master(rows: Iterable[dict], master_path: str | None = None) -> dic
         ws.cell(row=next_row, column=13, value=row.get("source_id"))
         ws.cell(row=next_row, column=14, value=row.get("discovery_date"))
         ws.cell(row=next_row, column=15, value=today)
+        ws.cell(row=next_row, column=16, value=row.get("idioma_conteudo"))
+        ws.cell(row=next_row, column=17, value=row.get("snapshot_sha256"))
 
         if row.get("source") in MALICIOUS_SOURCES:
             malicious_count += 1

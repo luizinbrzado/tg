@@ -11,3 +11,6 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+
+# Snapshots HTML de páginas de phishing (não versionar)
+lupa_pipeline/snapshots/
