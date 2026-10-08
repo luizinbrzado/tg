@@ -1,6 +1,7 @@
 import https from 'node:https';
 import { pool } from '../db/pool';
 import { logger } from '../logger';
+import { lookupUrlhaus } from './urlhausFeed';
 
 export const PHISH_URLHAUS_SCORE_MAX = 15;
 const TTL_HOURS_PHISHTANK = 6;
@@ -28,6 +29,8 @@ export interface PhishUrlhausResult {
   status: 'ok' | 'unavailable';
   phishTankFound: boolean;
   urlhausStatus: string | null;
+  // false = o feed do URLhaus não pôde ser consultado (urlhausStatus null NÃO significa "limpo" nesse caso)
+  urlhausDisponivel?: boolean;
 }
 
 // ── cache ────────────────────────────────────────────────────────────────────
@@ -90,42 +93,7 @@ async function checkPhishTank(url: string): Promise<boolean> {
   });
 }
 
-// ── URLhaus ───────────────────────────────────────────────────────────────────
-
-async function checkUrlhaus(url: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const body = `url=${encodeURIComponent(url)}`;
-    const req = https.request(
-      {
-        hostname: 'urlhaus-api.abuse.ch',
-        path: '/v1/url/',
-        method: 'POST',
-        headers: {
-          'content-type': 'application/x-www-form-urlencoded',
-          'content-length': Buffer.byteLength(body),
-        },
-        timeout: REQUEST_TIMEOUT_MS,
-      },
-      (res) => {
-        let raw = '';
-        res.on('data', (c: Buffer) => (raw += c.toString()));
-        res.on('end', () => {
-          try {
-            const data = JSON.parse(raw) as { query_status: string };
-            resolve(data.query_status ?? null);
-          } catch {
-            resolve(null);
-          }
-        });
-        res.on('error', () => resolve(null));
-      },
-    );
-    req.on('timeout', () => { req.destroy(); resolve(null); });
-    req.on('error', () => resolve(null));
-    req.write(body);
-    req.end();
-  });
-}
+// ── URLhaus: ver services/urlhausFeed.ts (feed público; a API por URL exige chave) ──
 
 function calcScore(phishFound: boolean, urlhausStatus: string | null): number {
   if (phishFound) return PHISH_URLHAUS_SCORE_MAX;               // PhishTank verificado: max
@@ -136,6 +104,10 @@ function calcScore(phishFound: boolean, urlhausStatus: string | null): number {
 
 // ── entry point ───────────────────────────────────────────────────────────────
 
+function urlhausOk(disponivel: boolean): boolean {
+  return disponivel;
+}
+
 export async function analyzeWithPhishTankUrlhaus(url: string): Promise<PhishUrlhausResult> {
   const cacheKey = `phishtank_urlhaus:${url}`;
 
@@ -143,19 +115,22 @@ export async function analyzeWithPhishTankUrlhaus(url: string): Promise<PhishUrl
   if (cached) return cached;
 
   try {
-    const [phishFound, urlhausStatus] = await Promise.all([
+    const [phishFound, urlhaus] = await Promise.all([
       checkPhishTank(url),
-      checkUrlhaus(url),
+      lookupUrlhaus(url),
     ]);
+    const urlhausStatus = urlhaus.status;
 
     const result: PhishUrlhausResult = {
       score: calcScore(phishFound, urlhausStatus),
       status: 'ok',
       phishTankFound: phishFound,
       urlhausStatus,
+      urlhausDisponivel: urlhaus.disponivel,
     };
 
-    const ttl = phishFound ? TTL_HOURS_PHISHTANK : TTL_HOURS_URLHAUS;
+    // sem o feed, o "limpo" do URLhaus é desconhecido: cache curto para tentar de novo logo
+    const ttl = !urlhausOk(urlhaus.disponivel) ? 1 : phishFound ? TTL_HOURS_PHISHTANK : TTL_HOURS_URLHAUS;
     await setCache('phishtank_urlhaus', cacheKey, ttl, result);
 
     if (result.score > 0) {
