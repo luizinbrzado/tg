@@ -63,6 +63,17 @@ denúncias por IP e o hash de sessão (todos virariam a mesma sessão, e a segun
   teste (`tests/env.test.ts`).
 - **Verificação final:** 3 IPs distintos → 3 sessões; o mesmo IP repetido → "duplicada"; o Redis registra os IPs reais.
 
+## 5b. Segundo defeito: nginx guardava o IP antigo da API (502 Bad Gateway)
+- **Sintoma (09/10/2026):** a tela de login mostrava "HTTP 502" ao entrar ou criar conta, com a API saudável quando acessada direto.
+- **Causa:** o `proxy_pass http://api:3000/` do nginx resolve o nome `api` **uma única vez, ao iniciar**. Quando a API foi recriada
+  (reconstruída para corrigir o `trust proxy`), ela ganhou outro IP e o nginx continuou usando o antigo → `connect() failed (111:
+  Connection refused)`. O mesmo ocorreria a cada reinício ou queda da API.
+- **Por que não apareceu nos meus testes:** os testes pelo nginx foram feitos **antes** de recriar a API; depois dela, testei só a porta direta.
+- **Correção:** `resolver 127.0.0.11 valid=10s` (DNS interno do Docker) e o destino em **variável** (`set $api_upstream` + `rewrite` do prefixo
+  `/api`), o que obriga o nginx a resolver o nome de novo a cada 10 s.
+- **Validação:** com o IP da API trocado de verdade (`172.19.0.5 → 172.19.0.7`, forçado ocupando o endereço antigo com outro container), o
+  nginx respondeu 200 sem ser reiniciado. Uma recriação comum não serve de teste (o IP voltou a ser o mesmo).
+
 ## 6. Limites (para o TG)
 - **Confiança no cabeçalho `X-Forwarded-For`:** com `TRUST_PROXY=1`, quem acessa a API **diretamente** (porta 3001, sem passar pelo nginx) pode forjar o
   cabeçalho e burlar o limite por IP. Para uma demonstração local é aceitável; em produção, publicar só o nginx e deixar a API na rede interna.

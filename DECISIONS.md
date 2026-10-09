@@ -106,3 +106,9 @@
 - **Motivo:** o PTG promete Docker e Compose "para reprodutibilidade" (3.1), mas só o banco e o Redis estavam em container; API, worker e frontend rodavam por `npm run dev:*`, não sobreviviam a reinícios e brigavam por portas (a 3000 estava ocupada por outro projeto). Decisão tomada pelo usuário em 08/10/2026, revertendo o stand-by de 07/10.
 - **Defeito encontrado e corrigido:** atrás do nginx a API enxergava o IP do gateway (`172.19.0.1`) como o de todos os usuários, quebrando o limite por IP e o hash de sessão das denúncias. Adicionado `TRUST_PROXY`; a primeira versão da conversão falhou por uma regex errada (`/^d+$/`) e foi pega ao testar com IPs diferentes; corrigido, com `tests/env.test.ts`.
 - **Validação:** fluxo completo pelo nginx; 93 testes do backend e 13 do pipeline passam dentro dos containers. Limites (X-Forwarded-For forjável na porta direta, sem TLS, `tsx` em produção) em [`docs/docker.md`](docs/docker.md).
+
+## 2026-10-09 — nginx resolve o nome da API de novo (corrige 502 após recriar a API)
+
+- **O que mudou:** `frontend/nginx.conf` usa o resolvedor interno do Docker (`127.0.0.11`, `valid=10s`) e guarda o destino numa variável, com `rewrite` do prefixo `/api`.
+- **Motivo:** o nginx resolvia `api` só ao iniciar; ao recriar a API (novo IP), o login passou a dar 502 (visto pelo usuário). Falha minha: os testes pelo nginx foram anteriores à recriação.
+- **Verificação:** troca real de IP da API (172.19.0.5 → 172.19.0.7): 200 sem reiniciar o nginx. Detalhes em [`docs/docker.md`](docs/docker.md), seção 5b.
