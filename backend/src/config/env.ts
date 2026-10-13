@@ -35,6 +35,9 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET ?? 'lupa-dev-secret-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+  // Re-análise automática (reanalysis.ts): DESLIGADA por padrão. O PTG a lista como fora de escopo (seção 'Resultados esperados').
+  // Só liga com REANALYSIS_ENABLED=true; o botão manual "Reanalisar" não depende disso.
+  reanalysisEnabled: process.env.REANALYSIS_ENABLED === 'true',
   // Atrás de proxy reverso (nginx do docker-compose): ex. '1' = confiar em 1 salto. Vazio = desligado (acesso direto).
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   // Denúncias (docs/denuncias-responsabilidade.md)

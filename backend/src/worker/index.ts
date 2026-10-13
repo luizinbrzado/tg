@@ -1,4 +1,4 @@
-import '../config/env'; // garante carregamento do dotenv antes de tudo
+import { env } from '../config/env'; // garante carregamento do dotenv antes de tudo
 import { Worker } from 'bullmq';
 import { pool } from '../db/pool';
 import { logger } from '../logger';
@@ -49,7 +49,11 @@ worker.on('failed', (job, err) => {
 
 logger.info('Worker de analise iniciado, aguardando jobs...');
 
-startReanalysisScheduler();
+if (env.reanalysisEnabled) {
+  startReanalysisScheduler();
+} else {
+  logger.info('Reanalise automatica desligada (fora do escopo do PTG; REANALYSIS_ENABLED=true para ligar)');
+}
 
 async function shutdown(): Promise<void> {
   logger.info('Encerrando worker...');

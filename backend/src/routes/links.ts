@@ -107,6 +107,12 @@ linksRouter.get(
       tier: link.score_final != null ? (composicao.tier ?? getTier(link.score_final)) : null,
       hopCritico: composicao.hop_critico ?? null,
       totalHops: composicao.total_hops ?? hopsResult.rows.length,
+      tempoAnaliseMs: composicao.tempo_analise_ms ?? null,
+      // Variantes para o experimento (ver worker/processor.ts)
+      scoreAditivo: composicao.score_aditivo ?? null,
+      scoreAditivoSemBr: composicao.score_aditivo_sem_br ?? null,
+      scoreAditivoSemWhois: composicao.score_aditivo_sem_whois ?? null,
+      scoreFinalSemBr: composicao.score_final_sem_br ?? null,
       // O teto exibido vem de SOURCE_MAX no momento da leitura (e não do que ficou gravado na análise),
       // para links analisados antes de um ajuste de pesos não mostrarem teto desatualizado.
       fontes: composicao.fontes

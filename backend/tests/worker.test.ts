@@ -79,6 +79,10 @@ describe('processAnalysisJob', () => {
     expect(updated[0].status).toBe('analisado');
     expect(typeof updated[0].score_final).toBe('number');
     expect(updated[0].composicao_score.total_hops).toBeGreaterThanOrEqual(1);
+    // instrumentação do P95 (PTG 3.6): tempo total e latência por fonte
+    expect(typeof updated[0].composicao_score.tempo_analise_ms).toBe('number');
+    const { rows: h } = await pool.query('SELECT analise FROM hops WHERE link_id = $1 ORDER BY sequencia LIMIT 1', [linkId]);
+    expect(Object.keys(h[0].analise.latenciaMs).sort()).toEqual(['phishtank_urlhaus', 'safe_browsing', 'urlscan', 'virustotal', 'whois_ssl']);
 
     const { rows: hopsRows } = await pool.query(
       'SELECT sequencia, url, dominio, status_http FROM hops WHERE link_id = $1 ORDER BY sequencia',
@@ -134,5 +138,38 @@ describe('processAnalysisJob', () => {
       expect(link.composicao_score.score_aditivo).toBe(5);
       expect(link.composicao_score.escalonamento).toEqual([]);
     });
+  });
+});
+
+describe('variantes de score para o experimento A/B', () => {
+  afterEach(() => {
+    jest.spyOn(lexical, 'analyzeLexicalBR').mockReturnValue({ score: 0, status: 'ok', signals: [] });
+    jest.spyOn(whoisSvc, 'analyzeWithWhois').mockResolvedValue({ score: 0, status: 'ok', domainAgeDays: 365, createdAt: null, sslValid: true, country: null });
+  });
+
+  it('calcula "sem BR" e "sem WHOIS/SSL" a partir das MESMAS respostas das fontes (exatas, sem subtrair depois)', async () => {
+    jest.spyOn(lexical, 'analyzeLexicalBR').mockReturnValue({ score: 4, status: 'ok', signals: [] });
+    jest.spyOn(whoisSvc, 'analyzeWithWhois').mockResolvedValue({ score: 3, status: 'ok', domainAgeDays: 365, createdAt: null, sslValid: false, country: null });
+
+    const { link, hops } = await criarEAnalisar('https://www.exemplo.com.br/variantes');
+
+    // VT 5 + léxico 4 + WHOIS 3 = 12
+    expect(link.composicao_score.score_aditivo).toBe(12);
+    expect(link.composicao_score.score_aditivo_sem_br).toBe(8);     // 12 - léxico
+    expect(link.composicao_score.score_aditivo_sem_whois).toBe(9);  // 12 - whois
+    expect(link.composicao_score.score_final_sem_br).toBe(8);       // sem piso (nenhuma evidência definitiva)
+    expect(hops[0].analise.variantes).toEqual({ semBr: 8, semWhois: 9, finalSemBr: 8 });
+  });
+
+  it('o piso por evidência definitiva vale também na variante sem BR (não depende do léxico)', async () => {
+    jest.spyOn(gsb, 'analyzeWithSafeBrowsing').mockResolvedValue({ score: 20, status: 'ok', threats: ['SOCIAL_ENGINEERING'] });
+    jest.spyOn(lexical, 'analyzeLexicalBR').mockReturnValue({ score: 6, status: 'ok', signals: [] });
+
+    const { link } = await criarEAnalisar('https://www.exemplo.com.br/variantes-piso');
+
+    expect(link.score_final).toBe(80);                              // aditivo 31 elevado pelo piso
+    expect(link.composicao_score.score_aditivo_sem_br).toBe(25);    // 31 - 6
+    expect(link.composicao_score.score_final_sem_br).toBe(80);      // o piso continua valendo sem o léxico
+    jest.spyOn(gsb, 'analyzeWithSafeBrowsing').mockResolvedValue({ score: 0, status: 'ok', threats: [] });
   });
 });
