@@ -35,6 +35,11 @@ const SUBMIT_DELAY_MS  = 3_000;
 
 const DRY_RUN  = process.argv.includes('--dry-run');
 const RESUME   = process.argv.includes('--resume');
+// Nome do grupo = nome do CSV de entrada (ex.: mal_br_300). Separa os resultados e a retomada (--resume) de cada grupo.
+const GRUPO = (() => {
+  const idx = process.argv.indexOf('--input');
+  return idx !== -1 && process.argv[idx + 1] ? path.basename(process.argv[idx + 1]).replace(/.csv$/i, '') : 'grupo';
+})();
 const INPUT_FILE = (() => {
   const idx = process.argv.indexOf('--input');
   return idx !== -1 ? process.argv[idx + 1] : null;
@@ -74,6 +79,13 @@ interface DatasetEntry extends PipelineRow {
   scoreFinal: number | null;
   tier: string | null;
   totalHops: number | null;
+  tempoAnaliseMs: number | null;
+  scoreAditivo: number | null;
+  scoreAditivoSemBr: number | null;
+  scoreAditivoSemWhois: number | null;
+  scoreFinalSemBr: number | null;
+  statusVirustotal: string | null;
+  statusUrlscan: string | null;
   scoreVirustotal: number | null;
   scoreSafeBrowsing: number | null;
   scoreUrlscan: number | null;
@@ -265,6 +277,13 @@ function sleep(ms: number) {
   return new Promise<void>((r) => setTimeout(r, ms));
 }
 
+function extractSourceStatus(
+  fontes: Record<string, { status?: string }> | null,
+  key: string,
+): string | null {
+  return fontes?.[key]?.status ?? null;
+}
+
 function extractSourceScore(
   fontes: Record<string, { score: number }> | null,
   key: string,
@@ -281,7 +300,9 @@ const CSV_HEADER = [
   'ssl_valid_capture', 'redirect_chain_capture', 'url_alive_at_capture',
   'discovery_date', 'idioma_conteudo', 'benign_stratum',
   // Resultados Lupa
-  'slug', 'status', 'score_final', 'tier', 'total_hops',
+  'slug', 'status', 'score_final', 'tier', 'total_hops', 'tempo_analise_ms',
+  'score_aditivo', 'score_aditivo_sem_br', 'score_aditivo_sem_whois', 'score_final_sem_br',
+  'status_virustotal', 'status_urlscan',
   'score_virustotal', 'score_safe_browsing', 'score_urlscan',
   'score_phishtank_urlhaus', 'score_whois', 'score_lexical_br',
   'erro', 'coletado_em',
@@ -311,6 +332,13 @@ function toCSVRow(e: DatasetEntry): string {
     v(e.scoreFinal),
     v(e.tier),
     v(e.totalHops),
+    v(e.tempoAnaliseMs),
+    v(e.scoreAditivo),
+    v(e.scoreAditivoSemBr),
+    v(e.scoreAditivoSemWhois),
+    v(e.scoreFinalSemBr),
+    v(e.statusVirustotal),
+    v(e.statusUrlscan),
     v(e.scoreVirustotal),
     v(e.scoreSafeBrowsing),
     v(e.scoreUrlscan),
@@ -324,8 +352,8 @@ function toCSVRow(e: DatasetEntry): string {
 
 function saveResults(dataset: DatasetEntry[], tag: string) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const jsonPath = path.join(OUT_DIR, `lupa_br_dataset_${tag}.json`);
-  const csvPath  = path.join(OUT_DIR, `lupa_br_dataset_${tag}.csv`);
+  const jsonPath = path.join(OUT_DIR, `lupa_br_dataset_${GRUPO}_${tag}.json`);
+  const csvPath  = path.join(OUT_DIR, `lupa_br_dataset_${GRUPO}_${tag}.csv`);
   fs.writeFileSync(jsonPath, JSON.stringify(dataset, null, 2), 'utf-8');
   fs.writeFileSync(csvPath, [CSV_HEADER, ...dataset.map(toCSVRow)].join('\n'), 'utf-8');
   console.log(`\nArquivos salvos:`);
@@ -428,17 +456,23 @@ Flags opcionais:
 
   if (RESUME) {
     const files = fs.existsSync(OUT_DIR)
-      ? fs.readdirSync(OUT_DIR).filter((f) => f.endsWith('.json')).sort().reverse()
+      ? fs.readdirSync(OUT_DIR).filter((f) => f.endsWith('.json') && f.includes(`_${GRUPO}_`)).sort().reverse()
       : [];
     if (files.length > 0) {
       const latest = path.join(OUT_DIR, files[0]);
       console.log(`Retomando de: ${latest}\n`);
-      dataset = JSON.parse(fs.readFileSync(latest, 'utf-8')) as DatasetEntry[];
+      const todos = JSON.parse(fs.readFileSync(latest, 'utf-8')) as DatasetEntry[];
+      // Sem o VirusTotal (cota esgotada) o score fica sem a maior fonte: dado inválido para o experimento. Refazer.
+      dataset = todos.filter((e) => e.status !== 'erro_script' && e.statusVirustotal !== 'unavailable');
+      if (todos.length !== dataset.length) {
+        console.log(`  ${todos.length - dataset.length} resultado(s) sem VirusTotal ou com erro serão refeitos.`);
+      }
       resumedUrls = new Set(dataset.map((e) => e.url));
     }
   }
 
   const pending = rows.filter((r) => !resumedUrls.has(r.url));
+  let semVtSeguidos = 0;
 
   for (let i = 0; i < pending.length; i++) {
     const row = pending[i];
@@ -448,7 +482,7 @@ Flags opcionais:
     let result: DatasetEntry;
     try {
       const data   = await submitAndWait(row.url);
-      const fontes = (data.fontes ?? null) as Record<string, { score: number }> | null;
+      const fontes = (data.fontes ?? null) as Record<string, { score: number; status?: string }> | null;
 
       result = {
         ...row,
@@ -457,6 +491,13 @@ Flags opcionais:
         scoreFinal:            (data.scoreFinal as number) ?? null,
         tier:                  (data.tier as string)       ?? null,
         totalHops:             (data.totalHops as number)  ?? null,
+        tempoAnaliseMs:        (data.tempoAnaliseMs as number) ?? null,
+        scoreAditivo:          (data.scoreAditivo as number) ?? null,
+        scoreAditivoSemBr:     (data.scoreAditivoSemBr as number) ?? null,
+        scoreAditivoSemWhois:  (data.scoreAditivoSemWhois as number) ?? null,
+        scoreFinalSemBr:       (data.scoreFinalSemBr as number) ?? null,
+        statusVirustotal:      extractSourceStatus(fontes, 'virustotal'),
+        statusUrlscan:         extractSourceStatus(fontes, 'urlscan'),
         scoreVirustotal:       extractSourceScore(fontes, 'virustotal'),
         scoreSafeBrowsing:     extractSourceScore(fontes, 'safe_browsing'),
         scoreUrlscan:          extractSourceScore(fontes, 'urlscan'),
@@ -475,7 +516,8 @@ Flags opcionais:
       result = {
         ...row,
         slug: null, status: 'erro_script', scoreFinal: null, tier: null,
-        totalHops: null, scoreVirustotal: null, scoreSafeBrowsing: null,
+        totalHops: null, tempoAnaliseMs: null, scoreAditivo: null, scoreAditivoSemBr: null,
+        scoreAditivoSemWhois: null, scoreFinalSemBr: null, statusVirustotal: null, statusUrlscan: null, scoreVirustotal: null, scoreSafeBrowsing: null,
         scoreUrlscan: null, scorePhishtankUrlhaus: null, scoreWhois: null,
         scoreLexicalBr: null, erro: (err as Error).message,
         coletadoEm: new Date().toISOString(),
@@ -483,6 +525,17 @@ Flags opcionais:
     }
 
     dataset.push(result);
+
+    // Cota do VirusTotal (500/dia, renova às 21h BRT): sem ele o dado é inválido. Para antes de gastar o resto da fila.
+    semVtSeguidos = result.statusVirustotal === 'unavailable' ? semVtSeguidos + 1 : 0;
+    if (semVtSeguidos >= 3) {
+      dataset.splice(dataset.length - semVtSeguidos, semVtSeguidos); // descarta as 3 últimas (inválidas)
+      saveResults(dataset, tag + '_partial');
+      console.error('\nPARADO: o VirusTotal ficou indisponível 3 vezes seguidas (cota diária esgotada?).');
+      console.error('Retome depois das 21h (horário de Brasília) com o mesmo comando mais --resume.');
+      saveResults(dataset, tag);
+      process.exit(2);
+    }
 
     if (dataset.length % 10 === 0) saveResults(dataset, tag + '_partial');
     if (i < pending.length - 1) await sleep(SUBMIT_DELAY_MS);
