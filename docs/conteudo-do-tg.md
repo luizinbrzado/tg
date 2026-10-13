@@ -10,8 +10,9 @@ Registro de 08/10/2026 do que **já entra no TG**, na estrutura do `Modelo TG AD
 3. **Docker para tudo: CONCLUÍDO em 08/10/2026** ([docker.md](docker.md)); cumpre a promessa de containerização do PTG (3.1).
 4. **"Configurar alertas"** (Figura 2) **não foi implementado** → declarar como não entregue e listar em trabalhos futuros.
 5. **Não contornar bloqueios** de acesso (sem proxies, rotação de IP ou navegador que execute o JavaScript do phishing).
-6. **Decisão ainda aberta (não é minha):** a re-análise automática, que o PTG exclui do escopo, está implementada. Ou se cita
-   como "implementada além do escopo", ou se desliga.
+6. **Re-análise automática: desligada por padrão** (decisão de 13/10/2026; o PTG a exclui do escopo) e **não citada no TG**. O botão manual "Reanalisar" continua.
+7. **Sem pedido formal ao CERT.br e à SaferNet** (decisão de 13/10/2026).
+8. **Prazo:** documentação ao orientador até **26/10/2026** (ver [o-que-falta.md](o-que-falta.md)).
 
 ## 2. O que entra, capítulo a capítulo
 
@@ -19,7 +20,7 @@ Registro de 08/10/2026 do que **já entra no TG**, na estrutura do `Modelo TG AD
 | Item | Observação |
 |---|---|
 | Contextualização, problema (3 questões), hipótese, objetivos (3), organização | Já escritos no PTG; **adicionar o Capítulo III** à organização |
-| Natureza da pesquisa | Decidir com o orientador: "aplicada" (PTG) ou "experimental" (Modelo) |
+| Natureza da pesquisa | **Decidido (13/10): aplicada, com delineamento experimental** (finalidade × procedimento em Gil, 2002); confirmar com o orientador |
 | Fundamentação (2.1 a 2.4) e trabalhos relacionados | **Corrigir 3 citações** (ver seção 4) e reordenar o Quadro 1 em ordem cronológica |
 | Tabelas em vez de Quadros | O Modelo usa "Tabela" |
 
@@ -59,6 +60,7 @@ Registro de 08/10/2026 do que **já entra no TG**, na estrutura do `Modelo TG AD
 | Marcas BR mapeadas | 30 (meta do PTG: ≥ 30) | [lexicalBR.ts](../backend/src/services/lexicalBR.ts) |
 | Limite de hops | 15 | [redirects.ts](../backend/src/services/redirects.ts) |
 | Dataset consolidado | 1.890 URLs (1.740 maliciosas + 150 benignas) | `PROGRESS.md` |
+| Maliciosas internacionais (seleção independente) | 300 URLs, 60% vivas; 11 em português descartadas; sobreposição 0 | `intl_independent_export.csv`, 13/10/2026 |
 | Benignas BR adicionais | 150 (71 difíceis em 26 domínios + 79 populares), 0 duplicadas, 0 sobreposição; total de benignas BR = **300** | `benign_br_extra_export.csv` |
 | Estrato popular: candidatos fora do ar ou que redirecionaram | 108 de 320 (34%) | `fetch_benign_br.py` |
 | Coleta independente (por país de hospedagem) | 704 URLs em 2 rodadas (500 + 204) | `indep_br_export*.csv` |
@@ -71,7 +73,9 @@ Registro de 08/10/2026 do que **já entra no TG**, na estrutura do `Modelo TG AD
 | PhishTank: feed em massa | HTTP 429 (bloqueado); só `checkurl` por URL | teste de 08/10/2026 |
 | Piso: exemplo real | `eovlogin.php`: 48 → 80 (Safe Browsing 20 + urlscan 20) | prints em `docs/img/` |
 | Meta-refresh | cadeia real de 15 → 7 hops | teste real |
-| Testes | 14 suítes, 93 testes no backend (rodando **dentro** do container) + 13 no pipeline | `jest` e `unittest` em 08/10 |
+| Testes | 14 suítes, **102** testes no backend (rodando **dentro** do container) + 13 no pipeline | `jest` e `unittest`, 13/10 |
+| Variantes de score para o A/B | `score_aditivo`, `_sem_br`, `_sem_whois`, `score_final_sem_br`, calculadas a partir das mesmas respostas das fontes (sem subtração posterior) | `processor.ts`, 13/10 |
+| Tempo de análise | URL nova ≈ 32 s, dominado pelo VirusTotal (30,4 s); `uol.com.br` 8,6 s (urlscan 7,4 s) | medidas de 13/10; o P95 sai da avaliação |
 | Containerização | 6 serviços de longa duração + 2 ferramentas, com reinício automático | `docker-compose.yml`, [docker.md](docker.md) |
 
 ## 4. O que NÃO afirmar (ainda)

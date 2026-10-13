@@ -82,6 +82,6 @@ logo não se pode afirmar que ele contenha URLs do PhishTank ou do URLhaus.
 - Que o Phishing.Database inclui o PhishTank.
 
 ## 6. Decisões em aberto
-1. Enviar pedido formal de dados ao CERT.br e à SaferNet (com apoio do orientador)? Se sim, citar a resposta (ou a falta dela).
-2. Fazer a validação cruzada no `checkurl` do PhishTank (≈ 100 min para 300 URLs)?
+1. ~~Pedido formal ao CERT.br e à SaferNet~~: **decidido em 13/10/2026 que não será feito.** No TG, dizer que os dados **não foram solicitados** (não que foram negados).
+2. ~~Validação cruzada no `checkurl`~~: **sem script extra**: o Lupa já consulta o `checkurl` na avaliação (`score_phishtank_urlhaus`). Reportar a cobertura medida (ver `o-que-falta.md`, seção 3).
 3. Ajustar o texto do PTG (3.4 e Objetivo 3) para refletir as fontes reais.

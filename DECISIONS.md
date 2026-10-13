@@ -112,3 +112,28 @@
 - **O que mudou:** `frontend/nginx.conf` usa o resolvedor interno do Docker (`127.0.0.11`, `valid=10s`) e guarda o destino numa variável, com `rewrite` do prefixo `/api`.
 - **Motivo:** o nginx resolvia `api` só ao iniciar; ao recriar a API (novo IP), o login passou a dar 502 (visto pelo usuário). Falha minha: os testes pelo nginx foram anteriores à recriação.
 - **Verificação:** troca real de IP da API (172.19.0.5 → 172.19.0.7): 200 sem reiniciar o nginx. Detalhes em [`docs/docker.md`](docs/docker.md), seção 5b.
+
+## 2026-10-13 — Maliciosas internacionais com seleção independente (e situação do dataset)
+
+- **O que mudou:** `fetch_independent.py` ganhou `--region intl` (PhishStats e urlscan fora do Brasil), limite de 3 URLs por domínio, descarte de sinais brasileiros e de páginas em português; `dataset_status.py` mostra N, vivas, idioma e domínios de cada grupo frente à meta de 300. Rodado no container `pipeline`.
+- **Motivo:** o conjunto internacional antigo vinha do começo do Phishing.Database e nunca foi capturado (a origem equivalente no lado BR teve 3% de URLs vivas); grupos com estado de vida diferente confundem o A/B.
+- **Resultado:** 300 URLs, 60% vivas (BR independente: 36%), 11 páginas em português descartadas (golpes contra o Brasil hospedados fora). Detalhes e limites em [`docs/maliciosas-internacionais.md`](docs/maliciosas-internacionais.md). A lista única do que falta está em [`docs/o-que-falta.md`](docs/o-que-falta.md).
+- **Falha minha no caminho:** a primeira versão não descartava português; foi o campo `idioma_conteudo` que expôs as 11 páginas, e o script passou a filtrá-las.
+
+## 2026-10-13 — Decisões do usuário e instrumentação do P95
+
+- **Re-análise automática desligada por padrão** (`REANALYSIS_ENABLED=true` para ligar): o PTG a exclui do escopo e o usuário decidiu não tratá-la no TG. O worker registra no log que está desligada. O botão manual "Reanalisar" continua.
+- **Sem pedido formal ao CERT.br e à SaferNet.** O TG dirá que os dados não foram solicitados.
+- **PhishTank `checkurl`:** sem script extra; a consulta já ocorre em cada análise e fica em `score_phishtank_urlhaus`. Serve para reforçar o rótulo das maliciosas.
+- **Prazo:** documentação ao orientador até 26/10/2026. Cronograma em [`docs/o-que-falta.md`](docs/o-que-falta.md).
+- **Natureza da pesquisa:** pendente; sugestão "aplicada com delineamento experimental".
+- **Instrumentação do P95:** o worker grava `tempo_analise_ms` (total, sem a fila) em `composicao_score` e `latenciaMs` por fonte em cada hop; a API devolve `tempoAnaliseMs` e o `collect-dataset` o inclui no CSV. Primeira medida: `uol.com.br` 8,6 s (urlscan 7,4 s). Opções para o P95 e para o teste de SSL em [`docs/limitacoes-ssl-e-p95.md`](docs/limitacoes-ssl-e-p95.md).
+
+## 2026-10-13 — Antes da avaliação: SSL por motivo, variantes exatas de score e parada por cota
+
+- **Natureza da pesquisa:** aplicada, com delineamento experimental (decidido pelo usuário).
+- **SSL (`whois.ts`):** o motivo da falha passa a ser classificado (`sslMotivo`): cadeia incompleta não pontua (o Node não baixa intermediários, os navegadores baixam); expirado, autoassinado, nome divergente e não confiável pontuam +3; tempo esgotado e erro de conexão não pontuam (antes contavam como inválido). Teste real: `fatecid.com.br` é `nome_divergente` (a suposição de cadeia incompleta estava errada).
+- **Variantes exatas para o A/B:** o worker calcula, por hop e a partir das mesmas respostas das fontes, `semBr`, `semWhois` e `finalSemBr`; `composicao_score` guarda o máximo entre os hops; a API e o CSV do `collect-dataset` as expõem. Substitui a subtração aproximada (`score_final − léxico`), que era inexata com vários hops e com o teto de 100.
+- **`collect-dataset`:** um arquivo por grupo (nome do CSV de entrada) e `--resume` só do grupo informado; registra `status_virustotal` e `status_urlscan`; descarta e refaz o que ficou sem VirusTotal; **para sozinho** após 3 URLs seguidas sem VirusTotal (cota). Antes, uma execução sem cota produzia dados inválidos silenciosamente.
+- **Conjuntos do experimento:** `build_experiment_sets.py` (seed 42) gera 300 URLs por grupo em `lupa_pipeline/experimento/`, sem filtrar por URL viva. Roteiro em [`docs/avaliacao-runbook.md`](docs/avaliacao-runbook.md).
+- **Medida de latência:** URL nova ≈ 32 s, dos quais 30,4 s no VirusTotal. Ver [`docs/limitacoes-ssl-e-p95.md`](docs/limitacoes-ssl-e-p95.md).

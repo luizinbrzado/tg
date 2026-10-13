@@ -84,7 +84,7 @@ Tamanhos aproximados em linhas (o backend tem ~2.540 e o frontend ~1.850, fora t
 | # | Extra | Tamanho | Relação com o PTG | O que fazer (sem escrever código) |
 |---|---|---|---|---|
 | 1 | **Camada de revisão das denúncias**: hash de sessão, limite por IP, papel admin, tela de revisão, exportação das confirmadas para o dataset (e o painel com motivo e vetor) | ~860 (373 backend + 177 testes + 314 frontend) | **O básico É prometido**: "Reportar link suspeito" é um caso de uso do Visitante (Figura 2) e o botão "Reportar" aparece nas telas das Figuras 4 e 5. O **texto** do PTG nunca menciona denúncia, e nenhuma figura mostra revisão, admin ou uso no dataset | Manter como está. No TG: descrever o "Reportar" como cumprimento da Figura 2 e a revisão como **extensão**, com ~1 página de **LGPD e limitações**. Perguntar ao orientador |
-| 2 | **Re-análise automática** (`reanalysis.ts`, a cada 7 dias para alto e crítico; inicia sozinha com o worker) | 43 | ⚠️ O texto do PTG a lista **uma única vez, entre os itens fora de escopo** ("re-análise periódica automática"). O botão **manual** "Reanalisar" **não** está excluído | O único extra que **contradiz o PTG**. Em 07/10 ela ainda **não executou nenhuma vez** (não havia link alto ou crítico com mais de 7 dias). Ou se cita no TG como "implementada além do escopo", ou se desliga. Ver 4.4 |
+| 2 | **Re-análise automática** (`reanalysis.ts`) | 43 | O PTG a lista entre os itens **fora de escopo** | **Desligada por padrão desde 13/10/2026** (`REANALYSIS_ENABLED`); **não citar no TG**. O botão manual "Reanalisar" não é afetado |
 | 3 | **Piso por evidência definitiva** no score | ~35 | Estende a "soma ponderada" do Quadro 3 | Manter; já documentado com o caso real (48 → 80). Citar como decisão de projeto |
 | 4 | **Exibição segura de URL** (domínio destacado, não clicável, aviso `xn--`) | 88 | Não pedido | Manter; uma frase no TG |
 | 5 | **Log de cliques** (`/links/:slug/event`, tabela `analises`: prosseguir, voltar) | pequeno | Não pedido | Manter; útil para medir fricção. Citar só se for usar o dado |
@@ -131,6 +131,8 @@ re-análise (como o código faz) tem a base técnica para os alertas; quem a exc
 | 6 Risco baixo | "score **< 40**" (texto diz 50), "Indicadores positivos" (✓ registrado há 7 anos, SSL válido, sem listagens), "ver detalhes" | ✅ divulgação informada; ⚠️ limiar real 50; 🟡 não mostramos frases positivas, só as fontes com 0/teto |
 
 O PTG se contradiz nos limiares: texto 50 e 80; figuras 40 e 85. O código segue o texto (50 e 80). Corrigir as figuras ou o texto.
+
+> **Esta seção de prioridades ficou desatualizada** (cita Docker e urlscan como pendentes, já feitos). A lista atual está em [o-que-falta.md](o-que-falta.md).
 
 ## 5. Prioridades sugeridas
 
