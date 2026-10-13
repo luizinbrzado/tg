@@ -11,9 +11,16 @@ export interface WhoisResult {
   status: 'ok' | 'unavailable';
   domainAgeDays: number | null;
   createdAt: string | null;
+  // true = certificado confiável OU cadeia incompleta (não penalizada); false = expirado, autoassinado, nome divergente
+  // ou não confiável; null = não foi possível medir (tempo esgotado, erro de conexão) ou sem HTTPS
   sslValid: boolean | null;
+  sslMotivo?: SslMotivo | null;
   country: string | null;
 }
+
+export type SslMotivo =
+  | 'ok' | 'cadeia_incompleta' | 'expirado' | 'autoassinado' | 'nome_divergente' | 'nao_confiavel'
+  | 'tempo_esgotado' | 'erro_conexao';
 
 // Países com alta incidência de hospedagem de phishing
 const HIGH_RISK_COUNTRIES = new Set(['RU', 'CN', 'NG', 'UA', 'KP', 'IR']);
@@ -63,18 +70,51 @@ function extractCountry(data: Record<string, unknown>): string | null {
   return null;
 }
 
-async function checkSsl(hostname: string): Promise<boolean> {
+// O Node valida a cadeia só com as autoridades raiz embarcadas e NÃO baixa o certificado intermediário que falta (AIA), ao
+// contrário dos navegadores. Cadeia incompleta é um defeito de configuração comum em sites legítimos, então não é penalizada;
+// expirado, autoassinado e nome divergente são. Tempo esgotado e erro de conexão não dizem nada sobre o certificado (sem pontos).
+// Ver docs/limitacoes-ssl-e-p95.md.
+export function classifySslError(code: string | null | undefined): SslMotivo {
+  switch (code) {
+    case 'UNABLE_TO_VERIFY_LEAF_SIGNATURE':
+    case 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY':
+    case 'UNABLE_TO_GET_ISSUER_CERT':
+      return 'cadeia_incompleta';
+    case 'CERT_HAS_EXPIRED':
+    case 'CERT_NOT_YET_VALID':
+      return 'expirado';
+    case 'DEPTH_ZERO_SELF_SIGNED_CERT':
+    case 'SELF_SIGNED_CERT_IN_CHAIN':
+      return 'autoassinado';
+    case 'ERR_TLS_CERT_ALTNAME_INVALID':
+    case 'HOSTNAME_MISMATCH':
+      return 'nome_divergente';
+    default:
+      return 'nao_confiavel';
+  }
+}
+
+export function sslValidFromMotivo(motivo: SslMotivo): boolean | null {
+  if (motivo === 'ok' || motivo === 'cadeia_incompleta') return true;
+  if (motivo === 'tempo_esgotado' || motivo === 'erro_conexao') return null;
+  return false;
+}
+
+async function checkSsl(hostname: string): Promise<{ valid: boolean | null; motivo: SslMotivo }> {
   return new Promise((resolve) => {
+    const done = (motivo: SslMotivo) => resolve({ valid: sslValidFromMotivo(motivo), motivo });
     const socket = tls.connect(
       { host: hostname, port: 443, timeout: 5_000, rejectUnauthorized: false },
       () => {
-        const valid = socket.authorized;
+        const err = socket.authorizationError as unknown;
+        const code = typeof err === 'string' ? err : (err as { code?: string } | undefined)?.code;
+        const ok = socket.authorized;
         socket.destroy();
-        resolve(valid);
+        done(ok ? 'ok' : classifySslError(code));
       },
     );
-    socket.on('error', () => resolve(false));
-    socket.setTimeout(5_000, () => { socket.destroy(); resolve(false); });
+    socket.on('error', () => done('erro_conexao'));
+    socket.setTimeout(5_000, () => { socket.destroy(); done('tempo_esgotado'); });
   });
 }
 
@@ -115,10 +155,11 @@ export async function analyzeWithWhois(domain: string, url?: string): Promise<Wh
   const isHttps = url ? url.startsWith('https') : true;
 
   try {
-    const [whoisData, sslValid] = await Promise.all([
+    const [whoisData, ssl] = await Promise.all([
       whoiser(domain, { follow: 1, timeout: 10_000 }),
-      isHttps ? checkSsl(domain) : Promise.resolve<boolean | null>(null),
+      isHttps ? checkSsl(domain) : Promise.resolve<{ valid: boolean | null; motivo: SslMotivo | null }>({ valid: null, motivo: null }),
     ]);
+    const sslValid = ssl.valid;
 
     let createdDate: Date | null = null;
     for (const registrar of Object.values(whoisData)) {
@@ -141,12 +182,13 @@ export async function analyzeWithWhois(domain: string, url?: string): Promise<Wh
       domainAgeDays: ageDays,
       createdAt: createdDate?.toISOString() ?? null,
       sslValid,
+      sslMotivo: ssl.motivo,
       country,
     };
 
     await setCache(domain, result);
     if (result.score > 0) {
-      logger.warn({ domain, ageDays, sslValid, country, score: result.score }, 'WHOIS: sinal detectado');
+      logger.warn({ domain, ageDays, sslValid, sslMotivo: ssl.motivo, country, score: result.score }, 'WHOIS: sinal detectado');
     }
     return result;
   } catch (err) {

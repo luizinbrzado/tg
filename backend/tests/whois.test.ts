@@ -13,9 +13,9 @@ const mockWhoiser = whoiser as jest.MockedFunction<typeof whoiser>;
 // não depender de rede nem de o domínio de teste existir.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const tlsModule = require('tls');
-function mockSsl(authorized: boolean) {
+function mockSsl(authorized: boolean, authorizationError?: string) {
   jest.spyOn(tlsModule, 'connect').mockImplementation(((_opts: unknown, cb: () => void) => {
-    const socket = { authorized, destroy: () => undefined, on: () => socket, setTimeout: () => socket };
+    const socket = { authorized, authorizationError, destroy: () => undefined, on: () => socket, setTimeout: () => socket };
     setImmediate(cb);
     return socket;
   }) as never);
@@ -58,7 +58,7 @@ describe('analyzeWithWhois', () => {
   });
 
   it('soma 3 pontos quando o certificado SSL e invalido', async () => {
-    mockSsl(false);
+    mockSsl(false, 'CERT_HAS_EXPIRED');
     const twoYearsAgo = new Date(Date.now() - 730 * 86_400_000).toISOString();
     mockWhoiser.mockResolvedValueOnce({
       'whois.verisign-grs.com': { 'Created Date': twoYearsAgo },
@@ -67,6 +67,51 @@ describe('analyzeWithWhois', () => {
     const r = await analyzeWithWhois('ssl-invalido-test.com');
     expect(r.score).toBe(3);
     expect(r.sslValid).toBe(false);
+    expect(r.sslMotivo).toBe('expirado');
+  });
+
+  it.each([
+    ['DEPTH_ZERO_SELF_SIGNED_CERT', 'autoassinado'],
+    ['SELF_SIGNED_CERT_IN_CHAIN', 'autoassinado'],
+    ['ERR_TLS_CERT_ALTNAME_INVALID', 'nome_divergente'],
+    ['ALGUM_ERRO_DESCONHECIDO', 'nao_confiavel'],
+  ])('penaliza (%s) como %s', async (codigo, motivo) => {
+    mockSsl(false, codigo);
+    const old = new Date(Date.now() - 730 * 86_400_000).toISOString();
+    mockWhoiser.mockResolvedValueOnce({ 'whois.x': { 'Created Date': old } } as unknown as Awaited<ReturnType<typeof whoiser>>);
+    const r = await analyzeWithWhois(`penaliza-${codigo.toLowerCase()}-test.com`);
+    expect(r.sslValid).toBe(false);
+    expect(r.sslMotivo).toBe(motivo);
+    expect(r.score).toBe(3);
+  });
+
+  it.each(['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY'])(
+    'cadeia incompleta (%s) NAO e penalizada (o Node nao baixa o intermediario que os navegadores baixam)',
+    async (codigo) => {
+      mockSsl(false, codigo);
+      const old = new Date(Date.now() - 730 * 86_400_000).toISOString();
+      mockWhoiser.mockResolvedValueOnce({ 'whois.x': { 'Created Date': old } } as unknown as Awaited<ReturnType<typeof whoiser>>);
+      const r = await analyzeWithWhois(`cadeia-${codigo.toLowerCase()}-test.com`);
+      expect(r.sslValid).toBe(true);
+      expect(r.sslMotivo).toBe('cadeia_incompleta');
+      expect(r.score).toBe(0);
+    },
+  );
+
+  it('erro de conexao e tempo esgotado no TLS nao dizem nada sobre o certificado: sem pontos', async () => {
+    jest.spyOn(tlsModule, 'connect').mockImplementation(((_o: unknown, _cb: () => void) => {
+      const socket = {
+        authorized: false, destroy: () => undefined, setTimeout: () => socket,
+        on: (ev: string, fn: () => void) => { if (ev === 'error') setImmediate(fn); return socket; },
+      };
+      return socket;
+    }) as never);
+    const old = new Date(Date.now() - 730 * 86_400_000).toISOString();
+    mockWhoiser.mockResolvedValueOnce({ 'whois.x': { 'Created Date': old } } as unknown as Awaited<ReturnType<typeof whoiser>>);
+    const r = await analyzeWithWhois('conexao-falha-tls-test.com');
+    expect(r.sslValid).toBeNull();
+    expect(r.sslMotivo).toBe('erro_conexao');
+    expect(r.score).toBe(0);
   });
 
   it('soma 2 pontos para URL sem HTTPS (e nao consulta SSL)', async () => {
