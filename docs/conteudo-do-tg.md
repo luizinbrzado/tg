@@ -60,6 +60,8 @@ Registro de 08/10/2026 do que **já entra no TG**, na estrutura do `Modelo TG AD
 | Marcas BR mapeadas | 30 (meta do PTG: ≥ 30) | [lexicalBR.ts](../backend/src/services/lexicalBR.ts) |
 | Limite de hops | 15 | [redirects.ts](../backend/src/services/redirects.ts) |
 | Dataset consolidado | 1.890 URLs (1.740 maliciosas + 150 benignas) | `PROGRESS.md` |
+| Anotação: campos automáticos | `idioma_conteudo` em 1.200 de 1.200; `features_lexicas` pelo modelo do Lupa; sugestões automáticas fracas (tipo `outro` em 90%, marca em 15% das maliciosas) | [anotacao.md](anotacao.md) |
+| Hospedagem BR × idioma | só 51% das maliciosas BR que responderam estão em português (59 de 116) | `dataset_auto_anotado.csv` |
 | Maliciosas internacionais (seleção independente) | 300 URLs, 60% vivas; 11 em português descartadas; sobreposição 0 | `intl_independent_export.csv`, 13/10/2026 |
 | Benignas BR adicionais | 150 (71 difíceis em 26 domínios + 79 populares), 0 duplicadas, 0 sobreposição; total de benignas BR = **300** | `benign_br_extra_export.csv` |
 | Estrato popular: candidatos fora do ar ou que redirecionaram | 108 de 320 (34%) | `fetch_benign_br.py` |

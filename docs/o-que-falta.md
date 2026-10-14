@@ -22,8 +22,8 @@ maliciosas internacionais recentes (13/10); documentação do TG. Ver `docs/cont
 ### B. Anotação e publicação do dataset (exigidos pelo PTG)
 | # | Pendência | Quem | Estado |
 |---|---|---|---|
-| B1 | **Anotação manual** de `tipo_golpe`, `marca_impersonada`, `vetor_distribuicao` em uma amostra | **Você** | ⬜ |
-| B2 | **Segundo anotador** e cálculo do **kappa de Cohen** (meta ≥ 0,75, 10% do dataset) | **Você** (precisa de outra pessoa) | ⬜ |
+| B1 | **Anotação manual** de 120 URLs (planilha A para você, B para a segunda pessoa): material **pronto** em `DesktopAnotacao_Lupa` e `lupa_pipeline/anotacao/`; protocolo em [anotacao.md](anotacao.md). Campos automáticos das 1.200 URLs já preenchidos | **Você** | 🟡 material pronto, falta anotar |
+| B2 | **Segundo anotador** e **kappa de Cohen** (meta ≥ 0,75, 10% do dataset): o script `kappa.py` já existe (rodar depois que as duas planilhas voltarem) | **Você** (precisa de outra pessoa) | ⬜ |
 | B3 | **Schema JSON, README do dataset, script de validação, licença CC-BY** | Claude | ⬜ |
 | B4 | **Publicar no Zenodo** (DOI) | **Você** (conta no Zenodo) | ⬜ |
 

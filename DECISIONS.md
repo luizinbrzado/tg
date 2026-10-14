@@ -137,3 +137,11 @@
 - **`collect-dataset`:** um arquivo por grupo (nome do CSV de entrada) e `--resume` só do grupo informado; registra `status_virustotal` e `status_urlscan`; descarta e refaz o que ficou sem VirusTotal; **para sozinho** após 3 URLs seguidas sem VirusTotal (cota). Antes, uma execução sem cota produzia dados inválidos silenciosamente.
 - **Conjuntos do experimento:** `build_experiment_sets.py` (seed 42) gera 300 URLs por grupo em `lupa_pipeline/experimento/`, sem filtrar por URL viva. Roteiro em [`docs/avaliacao-runbook.md`](docs/avaliacao-runbook.md).
 - **Medida de latência:** URL nova ≈ 32 s, dos quais 30,4 s no VirusTotal. Ver [`docs/limitacoes-ssl-e-p95.md`](docs/limitacoes-ssl-e-p95.md).
+
+## 2026-10-13 — Material de anotação (kappa) e campos automáticos do Quadro 5
+
+- **O que foi feito:** `build_annotation_sheets.py` gera duas planilhas de anotação (A e B, mesmos 120 itens em ordem diferente, anotação às cegas, entradas protegidas, listas suspensas, URLs só como texto), o gabarito (não distribuir) e `dataset_auto_anotado.csv` com os campos objetivos das 1.200 URLs. `export-lexical.ts` gera o `features_lexicas` com o modelo léxico do Lupa; `kappa.py` calcula kappa por campo, a concordância com o rótulo de origem e a qualidade das sugestões automáticas. `annotation.py` concentra vocabulário, sugestões e kappa (10 testes).
+- **Amostra:** 120 itens (10%), estratificados: 60 maliciosas (30 BR + 30 internacionais; 20 vivas + 10 fora do ar) e 60 benignas (controle contra o viés de "tudo é golpe").
+- **Limite medido:** a sugestão automática de tipo de golpe e marca é fraca (90% `outro`; marca em 15%) porque a seleção independente do léxico deixa poucas URLs com sinal brasileiro. `tipo_golpe` e `marca` só têm anotação confiável na amostra de 120: desvio do PTG ("cada URL receberá anotação rica") a declarar. `vetor_distribuicao` = `desconhecido` (os feeds não informam).
+- **Segurança:** células gravadas como texto (sem injeção de fórmula); URLs sem link; instrução de não abrir.
+- **Achados de idioma:** só 51% das maliciosas BR que responderam estão em português; `ben_intl` tem 27 páginas em português e 42% sem resposta.
