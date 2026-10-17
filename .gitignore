@@ -14,3 +14,6 @@ Thumbs.db
 
 # Snapshots HTML de páginas de phishing (não versionar)
 lupa_pipeline/snapshots/
+
+# saidas da avaliacao (CSV/JSON do collect)
+dataset/

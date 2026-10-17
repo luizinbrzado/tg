@@ -15,8 +15,8 @@ maliciosas internacionais recentes (13/10); documentação do TG. Ver `docs/cont
 |---|---|---|---|
 | A1 | **Benignas internacionais** (o grupo `ben_intl_300` ainda não existe; nome de arquivo esperado: `intl_benign_independent_export.csv`): as 300 atuais são só o topo do Tranco (google.com, youtube.com...); sem captura e sem estrato "difícil" (páginas legítimas de login e verificação de marcas internacionais). Mesmo problema que já corrigimos nas benignas BR | Claude (próximo fetch) | ⬜ **próximo fetch recomendado** |
 | A2 | ~~Maliciosas internacionais~~ ✅ **feito em 13/10/2026**: 300 recentes, 60% vivas, sem português ([maliciosas-internacionais.md](maliciosas-internacionais.md)). O conjunto antigo não deve ser usado | Claude | ✅ |
-| A3 | **Rodar a avaliação** dos 4 grupos contra a API (`collect`), respeitando as cotas: VirusTotal 500 req/dia (~5 dias) e urlscan 100 submissões/hora | Claude + tempo | ⬜ |
-| A4 | **Script de análise A/B** (`score_aditivo` com e sem léxico BR, ganho em pp, FP por estrato, IC 95%, McNemar, estratificação por sinal de seleção, ablação placebo) | Claude | ⬜ |
+| A3 | **Rodar a avaliação** (em andamento: `mal_br_300` e `ben_br_300` feitos (14-15/10), 181 e 276 analisadas, ver [avaliacao-resultados-parciais.md](avaliacao-resultados-parciais.md); os 4 grupos concluídos até 17/10 (ver §10)) dos 4 grupos contra a API (`collect`), respeitando as cotas: VirusTotal 500 req/dia (~5 dias) e urlscan 100 submissões/hora | Claude + tempo | ⬜ |
+| A4 | ✅ escrito em 15/10 (`analyze_ab.py`, ver avaliacao-resultados-parciais.md §6). **Script de análise A/B** (`score_aditivo` com e sem léxico BR, ganho em pp, FP por estrato, IC 95%, McNemar, estratificação por sinal de seleção, ablação placebo) | Claude | ⬜ |
 | A5 | **Revisar à mão uma amostra** (10% a 20%) das benignas novas e das maliciosas independentes (a seleção é automática) | **Você** | ⬜ |
 
 ### B. Anotação e publicação do dataset (exigidos pelo PTG)

@@ -145,3 +145,24 @@
 - **Limite medido:** a sugestão automática de tipo de golpe e marca é fraca (90% `outro`; marca em 15%) porque a seleção independente do léxico deixa poucas URLs com sinal brasileiro. `tipo_golpe` e `marca` só têm anotação confiável na amostra de 120: desvio do PTG ("cada URL receberá anotação rica") a declarar. `vetor_distribuicao` = `desconhecido` (os feeds não informam).
 - **Segurança:** células gravadas como texto (sem injeção de fórmula); URLs sem link; instrução de não abrir.
 - **Achados de idioma:** só 51% das maliciosas BR que responderam estão em português; `ben_intl` tem 27 páginas em português e 42% sem resposta.
+
+## 14/10/2026: início da avaliação (grupo `mal_br_300`)
+- **O que foi feito:** cache externo zerado e `mal_br_300` rodado pelo `collect` no Docker, sem alterar o algoritmo. Detalhes e números em [docs/avaliacao-resultados-parciais.md](docs/avaliacao-resultados-parciais.md).
+- **Resultado:** 181 de 300 analisadas; 119 fora do ar (88 DNS, 16 SSL, 10 timeout, 2 recusadas, 3 sem mensagem). Recall 7,7% (14/181).
+- **Decisão de análise:** erro = "não avaliado", nunca "baixo"; reportar resultados sobre as analisáveis e sobre os 300, separando vivas e mortas.
+
+## 15/10/2026: script de análise A/B e primeira leitura
+- **Feito:** `lupa_pipeline/analyze_ab.py` (+ testes). Primeira leitura em `mal_br_300`: ganho do léxico BR = 0,0 pp (meta ≥ 8 pp); P95 de 83 s (meta 8 s). Detalhes em `docs/avaliacao-resultados-parciais.md` §6.
+- **Decisão:** não alterar pesos nem algoritmo depois de ver os dados; reportar o resultado como está, com a discussão.
+
+## 15/10/2026: trabalho futuro e Cloudflare
+- Conteúdo da página (além da URL) fica como trabalho futuro; ganho do léxico BR em `mal_br` = 0 pp reportado como achado. Cloudflare registrado como trabalho relacionado. Ver `docs/trabalhos-futuros-e-relacionados.md`.
+
+## 15/10/2026: ben_br_300 concluído
+- 276 de 300 analisadas, FP = 0,0% (IC 0,0–1,4), A−B = 0 pp; P95 88,7 s. Ver docs/avaliacao-resultados-parciais.md §7.
+
+## 16/10/2026: mal_intl_300 concluído
+- 218 de 300 analisadas, detecção 21,1% (IC 16,2–27,0), A−B = 0 pp; P95 84,2 s. Ver docs/avaliacao-resultados-parciais.md §8.
+
+## 17/10/2026: avaliação dos 4 grupos concluída
+- ben_intl: 209/300 analisadas, FP 0,5% (1: github.io), 30% do grupo é infraestrutura sem site. Síntese em docs/avaliacao-resultados-parciais.md §10: FP BR 0,0% (ok), ganho do léxico 0,0 pp (não atingido), P95 ~85 s (não atingido).
