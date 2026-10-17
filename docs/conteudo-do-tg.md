@@ -81,7 +81,7 @@ Registro de 08/10/2026 do que **já entra no TG**, na estrutura do `Modelo TG AD
 | Containerização | 6 serviços de longa duração + 2 ferramentas, com reinício automático | `docker-compose.yml`, [docker.md](docker.md) |
 
 ## 4. O que NÃO afirmar (ainda)
-- **Qualquer resultado do experimento** (ganho de acurácia, falsos positivos): não há dados.
+- ~~Resultado do experimento~~: já existe (14 a 17/10/2026); usar apenas os números de [avaliacao-resultados-parciais.md](avaliacao-resultados-parciais.md) e do [rascunho do Capítulo III](capitulo-iii-rascunho.md).
 - **"Acurácia ≥ 90%", "P95 ≤ 8 s", "cobertura por hop ≥ 95%"**: nada foi medido.
 - **"Kappa ≥ 0,75"**: a anotação dupla não começou.
 - **"Dataset publicado no Zenodo"**: nada publicado.

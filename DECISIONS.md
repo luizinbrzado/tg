@@ -166,3 +166,6 @@
 
 ## 17/10/2026: avaliação dos 4 grupos concluída
 - ben_intl: 209/300 analisadas, FP 0,5% (1: github.io), 30% do grupo é infraestrutura sem site. Síntese em docs/avaliacao-resultados-parciais.md §10: FP BR 0,0% (ok), ganho do léxico 0,0 pp (não atingido), P95 ~85 s (não atingido).
+
+## 17/10/2026: rascunho do Capítulo III
+- Escrito `docs/capitulo-iii-rascunho.md` (Resumo, 3.2, 3.4, 3.5) com os números da avaliação. Métricas do PTG: FP BR atingida; ganho do léxico, FN em mal_br (92,3%), acurácia (61,5%) e P95 não atingidas. PhishTank/URLhaus: 0 acertos em 1.399 consultas (fonte disponível). Pendentes: kappa, SUS, cobertura por hop, prints.
