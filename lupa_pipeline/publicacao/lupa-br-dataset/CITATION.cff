@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Se usar este dataset, cite-o como abaixo."
+type: dataset
+title: "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas"
+version: "1.0.0"
+date-released: "2026-10-26"
+license: CC-BY-4.0
+authors:
+  - family-names: Neves
+    given-names: Luiz Gustavo Trindade
+    affiliation: "Faculdade de Tecnologia de Indaiatuba (FATEC Indaiatuba)"
+keywords: [phishing, url, dataset, brazil, url-shortener, threat-intelligence]

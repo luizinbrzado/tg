@@ -1,0 +1,29 @@
+{
+  "title": "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas",
+  "upload_type": "dataset",
+  "version": "1.0.0",
+  "license": "cc-by-4.0",
+  "language": "por",
+  "creators": [
+    {
+      "name": "Neves, Luiz Gustavo Trindade",
+      "affiliation": "FATEC Indaiatuba"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Munhoz, Michel Moron",
+      "affiliation": "FATEC Indaiatuba",
+      "type": "Supervisor"
+    }
+  ],
+  "keywords": [
+    "phishing",
+    "URL",
+    "dataset",
+    "Brasil",
+    "encurtador de URL",
+    "threat intelligence"
+  ],
+  "description": "1.200 URLs (4 grupos de 300: maliciosas e benignas, brasileiras e internacionais) com metadados de coleta, idioma do conteúdo, features léxicas de um modelo de ameaças brasileiro, amostra anotada por dois anotadores e scores do sistema Lupa. Contém URLs de phishing reais: não abrir em navegador."
+}

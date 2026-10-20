@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lupa-BR Dataset: registro",
+  "description": "Uma linha do lupa_br_dataset.csv. No CSV, campos vazios correspondem a null nos campos inteiros e booleanos.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "grupo",
+    "url",
+    "label",
+    "dominio",
+    "tld",
+    "fonte_coleta",
+    "criterio_selecao",
+    "benign_stratum",
+    "data_observacao",
+    "data_captura",
+    "url_viva_na_captura",
+    "idioma_conteudo",
+    "features_lexicas",
+    "anotacao_humana",
+    "label_humano",
+    "visa_brasil",
+    "tipo_golpe",
+    "marca_impersonada",
+    "tipo_golpe_sugerido",
+    "marca_impersonada_sugerida",
+    "vetor_distribuicao",
+    "lupa_status",
+    "lupa_score_final",
+    "lupa_score_final_sem_br",
+    "lupa_score_aditivo",
+    "lupa_tier",
+    "lupa_total_hops",
+    "lupa_score_virustotal",
+    "lupa_score_safe_browsing",
+    "lupa_score_urlscan",
+    "lupa_score_phishtank_urlhaus",
+    "lupa_score_whois",
+    "lupa_score_lexical_br",
+    "lupa_tempo_analise_ms",
+    "lupa_avaliado_em"
+  ],
+  "properties": {
+    "id": {
+      "description": "Identificador estável do registro no dataset (LBR-0001...).",
+      "pattern": "^LBR-\\d{4}$",
+      "type": "string"
+    },
+    "grupo": {
+      "description": "Grupo do experimento: maliciosas BR, benignas BR, maliciosas internacionais, benignas internacionais.",
+      "enum": [
+        "mal_br",
+        "ben_br",
+        "mal_intl",
+        "ben_intl"
+      ],
+      "type": "string"
+    },
+    "url": {
+      "description": "URL completa observada. ATENÇÃO: URLs maliciosas reais; não abrir em navegador.",
+      "pattern": "^https?://",
+      "type": "string"
+    },
+    "label": {
+      "description": "Rótulo de origem (Quadro 5 do PTG): phishing (feeds públicos) ou benigna (listas curadas).",
+      "enum": [
+        "phishing",
+        "benigna"
+      ],
+      "type": "string"
+    },
+    "dominio": {
+      "description": "Host da URL.",
+      "type": "string",
+      "minLength": 1
+    },
+    "tld": {
+      "description": "Sufixo público do domínio, com ponto inicial (ex.: .com.br).",
+      "pattern": "^\\.",
+      "type": "string"
+    },
+    "fonte_coleta": {
+      "description": "Origem da observação.",
+      "enum": [
+        "phishstats",
+        "urlscan",
+        "tranco",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "criterio_selecao": {
+      "description": "Como a URL entrou no grupo (seleção independente do léxico nas maliciosas).",
+      "type": "string",
+      "minLength": 1
+    },
+    "benign_stratum": {
+      "description": "Estrato das benignas BR adicionais: institucional_dificil ou popular (vazio nas demais).",
+      "enum": [
+        "",
+        "institucional_dificil",
+        "popular"
+      ],
+      "type": "string"
+    },
+    "data_observacao": {
+      "description": "Data em que a URL foi vista na fonte (ISO 8601, AAAA-MM-DD).",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+      "type": "string"
+    },
+    "data_captura": {
+      "description": "Data da captura HTTP feita pelo pipeline (ISO 8601).",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+      "type": "string"
+    },
+    "url_viva_na_captura": {
+      "description": "A URL respondeu na captura (vazio = não capturada).",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "idioma_conteudo": {
+      "description": "Idioma predominante da página (indisponivel = fora do ar ou sem resposta).",
+      "enum": [
+        "pt-BR",
+        "pt",
+        "en",
+        "es",
+        "misto",
+        "outro",
+        "desconhecido",
+        "indisponivel"
+      ],
+      "type": "string"
+    },
+    "features_lexicas": {
+      "description": "JSON com score (0 a 15) e sinais detectados pelo modelo léxico brasileiro do Lupa.",
+      "type": "string",
+      "minLength": 1
+    },
+    "anotacao_humana": {
+      "description": "true se a URL está na amostra anotada por dois anotadores (10%).",
+      "type": "boolean"
+    },
+    "label_humano": {
+      "description": "Consenso dos anotadores para 'é phishing?' (só na amostra).",
+      "enum": [
+        "",
+        "sim",
+        "nao",
+        "nao-sei"
+      ],
+      "type": "string"
+    },
+    "visa_brasil": {
+      "description": "Consenso: o golpe visa o público brasileiro? (só na amostra).",
+      "enum": [
+        "",
+        "sim",
+        "nao",
+        "indeterminado"
+      ],
+      "type": "string"
+    },
+    "tipo_golpe": {
+      "description": "Tipo de golpe por consenso humano (só na amostra; vocabulário do Quadro 5).",
+      "enum": [
+        "",
+        "pix",
+        "falsa-central",
+        "renda-extra",
+        "falso-govbr",
+        "falso-correios",
+        "falso-banco",
+        "loja-falsa",
+        "outro",
+        "nao-se-aplica"
+      ],
+      "type": "string"
+    },
+    "marca_impersonada": {
+      "description": "Marca imitada por consenso humano (só na amostra).",
+      "type": "string"
+    },
+    "tipo_golpe_sugerido": {
+      "description": "Sugestão automática por regras (NÃO é anotação humana).",
+      "enum": [
+        "",
+        "pix",
+        "falsa-central",
+        "renda-extra",
+        "falso-govbr",
+        "falso-correios",
+        "falso-banco",
+        "loja-falsa",
+        "outro",
+        "nao-se-aplica"
+      ],
+      "type": "string"
+    },
+    "marca_impersonada_sugerida": {
+      "description": "Marca detectada pelo modelo léxico (NÃO é anotação humana).",
+      "type": "string"
+    },
+    "vetor_distribuicao": {
+      "description": "Canal de distribuição; os feeds não informam, por isso 'desconhecido'.",
+      "enum": [
+        "whatsapp",
+        "sms",
+        "email",
+        "instagram",
+        "facebook",
+        "telegram",
+        "desconhecido"
+      ],
+      "type": "string"
+    },
+    "lupa_status": {
+      "description": "Resultado da avaliação pela API do Lupa (14 a 17/10/2026): analisado; erro (URL não pôde ser seguida); nao_concluido (o script de coleta desistiu de esperar a análise).",
+      "enum": [
+        "",
+        "analisado",
+        "erro",
+        "nao_concluido"
+      ],
+      "type": "string"
+    },
+    "lupa_score_final": {
+      "description": "Score final do Lupa (0 a 100), com léxico BR e pisos por evidência.",
+      "minimum": 0,
+      "maximum": 100,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_final_sem_br": {
+      "description": "Mesmo score sem a contribuição do léxico BR (variante exata).",
+      "minimum": 0,
+      "maximum": 100,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_aditivo": {
+      "description": "Soma das fontes sem os pisos por evidência (0 a 100).",
+      "minimum": 0,
+      "maximum": 100,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_tier": {
+      "description": "Nível de risco: baixo (<50), alto (50 a 79), critico (>=80).",
+      "enum": [
+        "",
+        "baixo",
+        "alto",
+        "critico"
+      ],
+      "type": "string"
+    },
+    "lupa_total_hops": {
+      "description": "Número de hops da cadeia de redirecionamento.",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_virustotal": {
+      "description": "Pontos do VirusTotal (0 a 25). Ver limitação no README.",
+      "minimum": 0,
+      "maximum": 25,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_safe_browsing": {
+      "description": "Pontos do Google Safe Browsing (0 ou 20).",
+      "minimum": 0,
+      "maximum": 20,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_urlscan": {
+      "description": "Pontos do urlscan.io (0 a 20).",
+      "minimum": 0,
+      "maximum": 20,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_phishtank_urlhaus": {
+      "description": "Pontos do PhishTank/URLhaus (0 a 15).",
+      "minimum": 0,
+      "maximum": 15,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_whois": {
+      "description": "Pontos de WHOIS/SSL (0 a 10).",
+      "minimum": 0,
+      "maximum": 10,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_score_lexical_br": {
+      "description": "Pontos do léxico brasileiro (0 a 15).",
+      "minimum": 0,
+      "maximum": 15,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_tempo_analise_ms": {
+      "description": "Tempo total da análise, em milissegundos.",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lupa_avaliado_em": {
+      "description": "Momento da avaliação (ISO 8601, UTC).",
+      "type": "string"
+    }
+  }
+}
