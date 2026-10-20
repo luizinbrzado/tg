@@ -1,5 +1,7 @@
 # Rascunho do Capítulo III e do Resumo (com os números da avaliação de 14 a 17/10/2026)
 
+> **Substituído em 17/10/2026** pelo documento completo `docs/TG_Lupa_rascunho.docx` (pendências em vermelho), que inclui a correção sobre o VirusTotal (ver `avaliacao-resultados-parciais.md` §11) e a cobertura por hop.
+
 Rascunho para o TG, seguindo o Modelo TG ADS. Todos os números vêm de [avaliacao-resultados-parciais.md](avaliacao-resultados-parciais.md) e de `lupa_pipeline/resultados/resultado_ab.md`.
 Trechos marcados com **[PENDENTE]** dependem de dados que ainda não existem (kappa, usuários, prints). Revisar o tom com o orientador. Nenhuma citação foi inventada: onde falta referência, está indicado.
 

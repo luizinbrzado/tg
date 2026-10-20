@@ -169,3 +169,12 @@
 
 ## 17/10/2026: rascunho do Capítulo III
 - Escrito `docs/capitulo-iii-rascunho.md` (Resumo, 3.2, 3.4, 3.5) com os números da avaliação. Métricas do PTG: FP BR atingida; ganho do léxico, FN em mal_br (92,3%), acurácia (61,5%) e P95 não atingidas. PhishTank/URLhaus: 0 acertos em 1.399 consultas (fonte disponível). Pendentes: kappa, SUS, cobertura por hop, prints.
+
+## 17/10/2026: falha do VirusTotal encontrada e TG redigido
+- VT indisponível em 347 de 1.446 hops (24%): 268 por defeito ao ler a análise de URLs novas (`attributes.stats`), 73 por cota. O CSV mostrava `ok` (status agregado). Pior caso não muda nenhuma classificação. Detalhes em docs/avaliacao-resultados-parciais.md §11. Decisão (corrigir e repetir ou manter como limitação) fica com o autor e o orientador.
+- Cobertura por hop: 100% das cadeias seguidas até o fim; 73,9% dos hops com as seis fontes.
+- Documento completo do TG gerado em `docs/TG_Lupa_rascunho.docx` (+ PDF), com as pendências em vermelho.
+
+## 20/10/2026: lista do que falta revisada
+- `docs/o-que-falta.md` reescrito: separa o que só o autor faz (anotação, decisões com o orientador, SUS, citações, prints, diagramas, revisão final) do que o Claude faz a pedido (kappa, pacote do dataset, correção do VT + nova avaliação só se o orientador pedir) e do que não será feito (registrado como limitação/trabalho futuro).
+- `docs/conteudo-do-tg.md` (seções 4 e 5) atualizado: métricas agora medidas, falha do VT, citações a conferir. Notas de atualização em `roteiro-tg.md` e na auditoria.

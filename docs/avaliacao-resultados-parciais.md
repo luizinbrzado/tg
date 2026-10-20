@@ -6,14 +6,14 @@ Primeiro grupo da avaliação contra a API do Lupa, rodado em 14/10/2026 conform
 ## 1. O que foi feito
 - `TRUNCATE cache_externo` (21 linhas removidas): todas as URLs do experimento são analisadas pelo mesmo código, sem resultados antigos.
 - `build_experiment_sets` (seed 42): 4 grupos de 300 URLs. Maliciosas BR: 104 vivas na captura (35%).
-- `docker compose run --rm collect --input ../lupa_pipeline/experimento/mal_br_300.csv`, tudo dentro do Docker. Os 300 URLs foram processados numa execução, **sem parada por cota do VirusTotal**.
+- `docker compose run --rm collect --input ../lupa_pipeline/experimento/mal_br_300.csv`, tudo dentro do Docker. Os 300 URLs foram processados numa execução, sem parada do script (a regra de parada por cota não funcionou: ver §11).
 - Algoritmo de pontuação **não alterado** durante a coleta. Saída: `dataset/lupa_br_dataset_mal_br_300_2026-10-14-03-33.csv/.json` (não versionada).
 
 ## 2. Resultado
 | Item | Valor |
 |---|---|
 | URLs processadas | 300 |
-| Analisadas (com score) | **181** (60%); VirusTotal e urlscan responderam em 181/181 |
+| Analisadas (com score) | **181** (60%) (o "status ok" do VirusTotal no CSV era enganoso: ver §11) |
 | Não analisáveis (`status=erro`) | **119** (40%) |
 | Tiers dos 181 | crítico 9, alto 5, baixo 167 |
 | Verdadeiros positivos (tier ≠ baixo) | 14 de 181 (**recall 7,7%**) |
@@ -63,7 +63,7 @@ Roda com `docker compose run --rm pipeline lupa_pipeline.analyze_ab`. Leituras s
 - Ainda faltam as benignas (FP) e os grupos internacionais antes de qualquer conclusão final.
 
 ## 7. Grupo `ben_br_300` (15/10/2026)
-Rodado sem parada por cota. 276 de 300 analisadas; 24 com erro (17 DNS, 5 timeout, 1 `socket hang up`, 1 sem mensagem).
+O script não parou (mas a cota do VirusTotal estourou em parte das URLs: ver §11). 276 de 300 analisadas; 24 com erro (17 DNS, 5 timeout, 1 `socket hang up`, 1 sem mensagem).
 | Conjunto | N | FP com léxico | FP sem léxico | A−B |
 |---|---|---|---|---|
 | analisáveis | 276 | **0,0%** (IC 95% 0,0–1,4) | 0,0% | +0,0 pp |
@@ -78,7 +78,7 @@ Rodado sem parada por cota. 276 de 300 analisadas; 24 com erro (17 DNS, 5 timeou
 - Ressalva: 127 benignas ficaram "sem estrato" (as 96 de fonte `manual` e outras anteriores ao campo); reportar o FP total e por estrato nos dois que existem.
 
 ## 8. Grupo `mal_intl_300` (16/10/2026)
-Rodado sem parada por cota. 218 de 300 analisadas (73%); 82 com erro (54 DNS, 11 timeout, 10 `socket hang up`, 3 `EPROTO`, 1 conexão recusada, 3 sem mensagem).
+O script não parou (mas a cota do VirusTotal estourou em parte das URLs: ver §11). 218 de 300 analisadas (73%); 82 com erro (54 DNS, 11 timeout, 10 `socket hang up`, 3 `EPROTO`, 1 conexão recusada, 3 sem mensagem).
 | Conjunto | N | Detecção com léxico | Detecção sem léxico | A−B |
 |---|---|---|---|---|
 | analisáveis | 218 | **21,1%** (IC 95% 16,2–27,0) | 21,1% | +0,0 pp |
@@ -91,7 +91,7 @@ Rodado sem parada por cota. 218 de 300 analisadas (73%); 82 com erro (54 DNS, 11
 - Tempo de análise: mediana 13,3 s (menor que nas BR porque o cache já tinha muitas respostas), **P95 84,2 s**, máximo 239,8 s (n = 218).
 
 ## 9. Grupo `ben_intl_300` (17/10/2026)
-Rodado sem parada por cota. 209 de 300 analisadas (70%); 91 com erro (75 DNS, 7 timeout, 5 sem mensagem, 1 `socket hang up`, 1 recusada, 1 desconexão de rede, 1 outro).
+O script não parou (mas a cota do VirusTotal estourou em parte das URLs: ver §11). 209 de 300 analisadas (70%); 91 com erro (75 DNS, 7 timeout, 5 sem mensagem, 1 `socket hang up`, 1 recusada, 1 desconexão de rede, 1 outro).
 | Conjunto | N | FP com léxico | FP sem léxico | A−B |
 |---|---|---|---|---|
 | analisáveis | 209 | **0,5%** (1 URL; IC 95% 0,1–2,7) | 0,5% | +0,0 pp |
@@ -112,3 +112,28 @@ Rodado sem parada por cota. 209 de 300 analisadas (70%); 91 com erro (75 DNS, 7 
 | `ben_intl` | 209/300 | FP 0,5% | 0,0 pp | 83,0 |
 - **Hipótese central do TG:** meta de FP < 5% em benignas BR **atingida** (0,0%); meta de ganho ≥ 8 pp com o léxico BR **não atingida** (0,0 pp); meta de P95 ≤ 8 s **não atingida** (≈ 83–89 s).
 - Relatório completo gerado por `analyze_ab.py` em `lupa_pipeline/resultados/resultado_ab.md`.
+
+## 11. Correção (17/10/2026): o VirusTotal ficou indisponível em 24% dos hops
+Ao calcular a "cobertura por hop" (meta do PTG ≥ 95%) direto no banco, encontrei uma falha que os CSVs escondiam. **As afirmações anteriores "VirusTotal respondeu em 181/181" e "sem parada por cota" estavam erradas.**
+
+| Medida (887 links analisados de 14 a 17/10; 1.446 hops) | Valor |
+|---|---|
+| Cadeias seguidas até o fim (nenhuma atingiu o limite de 15 hops; máximo 10) | 100% |
+| Hops com as **seis** fontes respondendo | **1.068 (73,9%)** |
+| Hops com VirusTotal indisponível | **347 (24,0%)**; urlscan 29, WHOIS 20, Safe Browsing 1 |
+| Maliciosas BR com VT indisponível em ≥ 1 hop / em todos os hops | 80 / 69 de 181 |
+| Maliciosas internacionais com VT indisponível em ≥ 1 hop / em todos | 83 / 69 de 218 |
+
+**Causas (registros do worker, 348 falhas do VT):**
+- **268: defeito de código** em `virusTotal.ts`. Quando a URL é nova para o VT, o Lupa submete e consulta `/api/v3/analyses/{id}`, mas lê `data.attributes.last_analysis_stats`, campo que só existe em `/api/v3/urls/{id}`
+  (o endpoint de análises devolve `attributes.stats`). Resultado: `TypeError` → fonte "indisponível". Ou seja, **o VT nunca pontuou URLs que ele ainda não conhecia**.
+- **73: cota diária excedida** (HTTP 429). As demais: URL recusada (403/400) e tempo esgotado.
+
+**Por que não foi percebido:** o CSV do `collect` pega `status_virustotal` do resumo agregado (`aggregateScore`), cujo status começa em `ok` e só muda quando a fonte pontua; logo, "indisponível com 0 ponto" aparece como `ok`.
+Pelo mesmo motivo, a regra "parar após 3 indisponibilidades seguidas do VT" nunca disparou.
+
+**Impacto nos resultados (pior caso):** somando o teto do VT (25 pontos) a todo hop em que ele esteve indisponível, **nenhum link negativo passaria a positivo, em nenhum dos 4 grupos**
+(nenhum score aditivo chegaria a 50). Portanto as conclusões (detecção, FP, ganho do léxico = 0) **não mudam**. O que muda: a cobertura por hop é 73,9% (meta não atingida) e a falha precisa constar como limitação.
+
+**Decisão pendente (do autor com o orientador):** manter como limitação (resultado robusto no pior caso) **ou** corrigir o `virusTotal.ts` (ler `attributes.stats` e esperar a análise concluir) e repetir a avaliação (~4 dias de cota).
+Não corrigi: o algoritmo está congelado desde o início da avaliação e a correção só faz sentido junto com uma nova rodada.
