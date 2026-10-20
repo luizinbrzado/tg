@@ -178,3 +178,7 @@
 ## 20/10/2026: lista do que falta revisada
 - `docs/o-que-falta.md` reescrito: separa o que só o autor faz (anotação, decisões com o orientador, SUS, citações, prints, diagramas, revisão final) do que o Claude faz a pedido (kappa, pacote do dataset, correção do VT + nova avaliação só se o orientador pedir) e do que não será feito (registrado como limitação/trabalho futuro).
 - `docs/conteudo-do-tg.md` (seções 4 e 5) atualizado: métricas agora medidas, falha do VT, citações a conferir. Notas de atualização em `roteiro-tg.md` e na auditoria.
+
+## 20/10/2026: pacote de publicação do dataset
+- `lupa_pipeline/build_dataset_package.py` gera `lupa_pipeline/publicacao/lupa-br-dataset/` (+ zip): 1.200 registros, 36 campos, JSON Schema, validação só com biblioteca padrão, README, CC BY 4.0, CITATION.cff, `.zenodo.json`. Validação OK; 36 testes do pipeline passando.
+- Achados: `example.com` está em `mal_intl` (tag de terceiro no urlscan) e em `ben_intl`; `ozon.ru` ficou `nao_concluido`. Declarados no README; rótulos não corrigidos à mão. Detalhes em `docs/dataset-publicacao.md`.

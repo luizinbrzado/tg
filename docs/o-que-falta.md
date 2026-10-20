@@ -29,7 +29,7 @@ do documento repete esta lista. Estado do dataset: `docker compose run --rm pipe
 | # | Pendência | Observação |
 |---|---|---|
 | B1 | **Rodar o kappa** e preencher 3.2.6 e a Tabela 11 no documento | Depende de A1 |
-| B2 | **Pacote do dataset**: JSON Schema, README (critérios de coleta, campos, citação), script de validação, arquivo de licença CC-BY 4.0 | Exigido pelo PTG (3.4); a publicação no Zenodo fica para depois do aval (você cria a conta) |
+| B2 | ~~Pacote do dataset~~ ✅ **feito em 20/10** ([dataset-publicacao.md](dataset-publicacao.md)): CSV, JSON Schema, README, validação, CC-BY 4.0, CITATION.cff, metadados do Zenodo | Falta só o upload no Zenodo (você, após o aval); rodar de novo depois do kappa preenche os campos humanos |
 | B3 | **Corrigir o defeito do VirusTotal** (`virusTotal.ts` lê `last_analysis_stats` em vez de `attributes.stats` para URLs novas) **e repetir a avaliação** | **Só se o orientador pedir.** Leva ~4 dias de cota (até ~25/10, apertado). Sem isso, fica como limitação: no pior caso nenhum resultado muda |
 | B4 | Print do terminal com os testes (14 suítes, 102 testes; pipeline 29) e relatório de cobertura (`jest --coverage`) | 3.1, se o orientador quiser |
 | B5 | Gráficos para o Capítulo III (detecção por grupo, distribuição de scores, P95 por grupo) | Opcional |
