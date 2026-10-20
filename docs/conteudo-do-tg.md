@@ -75,29 +75,25 @@ Registro de 08/10/2026 do que **já entra no TG**, na estrutura do `Modelo TG AD
 | PhishTank: feed em massa | HTTP 429 (bloqueado); só `checkurl` por URL | teste de 08/10/2026 |
 | Piso: exemplo real | `eovlogin.php`: 48 → 80 (Safe Browsing 20 + urlscan 20) | prints em `docs/img/` |
 | Meta-refresh | cadeia real de 15 → 7 hops | teste real |
-| Testes | 14 suítes, **102** testes no backend (rodando **dentro** do container) + 13 no pipeline | `jest` e `unittest`, 13/10 |
+| Testes | 14 suítes, **102** testes no backend (rodando **dentro** do container) + **29** no pipeline | `jest` e `unittest`, 17/10 |
 | Variantes de score para o A/B | `score_aditivo`, `_sem_br`, `_sem_whois`, `score_final_sem_br`, calculadas a partir das mesmas respostas das fontes (sem subtração posterior) | `processor.ts`, 13/10 |
 | Tempo de análise | URL nova ≈ 32 s, dominado pelo VirusTotal (30,4 s); `uol.com.br` 8,6 s (urlscan 7,4 s) | medidas de 13/10; o P95 sai da avaliação |
 | Containerização | 6 serviços de longa duração + 2 ferramentas, com reinício automático | `docker-compose.yml`, [docker.md](docker.md) |
 
 ## 4. O que NÃO afirmar (ainda)
-- ~~Resultado do experimento~~: já existe (14 a 17/10/2026); usar apenas os números de [avaliacao-resultados-parciais.md](avaliacao-resultados-parciais.md) e do [rascunho do Capítulo III](capitulo-iii-rascunho.md).
-- **"Acurácia ≥ 90%", "P95 ≤ 8 s", "cobertura por hop ≥ 95%"**: nada foi medido.
-- **"Kappa ≥ 0,75"**: a anotação dupla não começou.
+- Resultados do experimento: usar **só** os números de [avaliacao-resultados-parciais.md](avaliacao-resultados-parciais.md) (§10 e §11) e do [TG_Lupa_rascunho.docx](TG_Lupa_rascunho.docx).
+- **"VirusTotal respondeu em todas as URLs"**: falso. Ficou indisponível em 24% dos hops (§11); dizer isso e o pior caso (nenhuma classificação muda).
+- **"Acurácia ≥ 90%", "P95 ≤ 8 s", "cobertura por hop ≥ 95%"**: medidos e **não atingidos** (61,5%; 83 a 89 s; 73,9% dos hops com as seis fontes).
+- **"O léxico BR melhora a detecção"**: ganho medido = 0,0 pp.
+- **"Kappa ≥ 0,75"**: a anotação dupla ainda não voltou.
 - **"Dataset publicado no Zenodo"**: nada publicado.
 - **"Pesos ajustados experimentalmente"**: os valores são fixos, nunca calibrados.
 - **"O modelo está em arquivo JSON"**: está em TypeScript.
 - **"Coletamos do CERT.br e da SaferNet"** (ou do PhishTank/URLhaus): não coletamos. E **não houve pedido formal** de dados a essas instituições.
-- **"O URLhaus contribuiu nas análises anteriores a 08/10/2026"**: estava inoperante.
+- **"O URLhaus contribuiu nas análises anteriores a 08/10/2026"**: estava inoperante. Na avaliação, PhishTank/URLhaus tiveram 0 acertos em 1.399 consultas (fonte disponível).
 - **"Sandbox próprio"**: o PTG o exclui; a análise comportamental é do urlscan.
-- **Citações:** reescrever antes de citar → Petelka et al. (o arXiv:2502.20234 é de **Lain et al.**), Choo et al. (título correto: "A Large Scale Study and Classification of VirusTotal Reports on Phishing and Malware URLs") e Costa Junior et al. (artigo sobre dark web, não sustenta a frase sobre phishing). Conferir também Saka et al., Cofense, FBSP, Silverguard e Starti.
+- **Citações:** Petelka → Lain et al. e Costa Junior já corrigidos no documento; **conferir** Choo (veículo), Antoniades (o estudo dos 622 encurtadores parece ser de Maggi et al., WWW 2013), Saka et al., Cofense, FBSP, Silverguard e Starti.
 
 ## 5. O que ainda precisa existir para esse conteúdo ficar completo
-1. Resultados do experimento A/B (4 grupos, `score_aditivo`).  ⬜
-2. ~~Benignas BR: 150 → 300~~ ✅ feito em 08/10/2026 (ver [benignas-br-adicionais.md](benignas-br-adicionais.md)); falta **revisar uma amostra de 10% a 20%** manualmente.  🟡
-3. Anotação manual com segundo anotador e kappa.  ⬜
-4. Métricas do PTG (acurácia, FP, FN, P95, cobertura por hop).  ⬜
-5. Publicação do dataset (Zenodo, DOI, schema, README).  ⬜
-6. Avaliação de usabilidade (formulário recomendado pelo Modelo).  ⬜
-7. Recapturar os prints depois das correções de cor e de texto do WHOIS.  ⬜
-8. Texto: Quadro 3 corrigido, limiares coerentes entre texto e figuras, Figuras 1 e 2 atualizadas.  ⬜
+Lista única e atual em [o-que-falta.md](o-que-falta.md) (20/10/2026). Em resumo: kappa (anotação dupla), formulário SUS, conferência de citações, prints e diagramas,
+pacote do dataset e decisões com o orientador (incluindo o defeito do VirusTotal).

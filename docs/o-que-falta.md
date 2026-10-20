@@ -1,82 +1,71 @@
 # O que ainda falta (lista única e atual)
 
-Atualizado em 13/10/2026. Substitui as listas de prioridades antigas da auditoria (que ainda citavam Docker e urlscan como pendentes).
-Estado do dataset: `docker compose run --rm pipeline lupa_pipeline.dataset_status`.
+Atualizado em **20/10/2026**. Entrega ao orientador: **26/10/2026** (faltam 6 dias).
+O texto completo do TG está em [TG_Lupa_rascunho.docx](TG_Lupa_rascunho.docx) (e `.pdf`): **tudo o que está em vermelho lá é pendência**, e a primeira página
+do documento repete esta lista. Estado do dataset: `docker compose run --rm pipeline lupa_pipeline.dataset_status`.
 
 ## 1. Já feito (não precisa refazer)
-Plataforma completa; piso por evidência definitiva; urlscan com submissão; URLhaus pelo feed público; meta-refresh e TLS inválido corrigidos;
-`idioma_conteudo` e snapshot; denúncias; **Docker (tudo em containers)**; benignas BR (300); maliciosas BR (amostra e seleção independente);
-maliciosas internacionais recentes (13/10); documentação do TG. Ver `docs/conteudo-do-tg.md`.
+- **Plataforma completa**, em Docker; piso por evidência definitiva; urlscan com submissão; URLhaus pelo feed público; meta-refresh e TLS inválido corrigidos; SSL por motivo; denúncias.
+- **Dados do experimento:** 4 grupos de 300 URLs (`lupa_pipeline/experimento/`), com seleção independente do léxico nas maliciosas e estratos nas benignas BR.
+- **Avaliação dos 4 grupos (14 a 17/10)** e **análise A/B** (`analyze_ab.py`): resultados em [avaliacao-resultados-parciais.md](avaliacao-resultados-parciais.md) (§10 síntese, §11 correção do VirusTotal).
+- **Métricas do PTG (3.6) medidas:** FP BR 0,0% (atingida), ganho do léxico 0,0 pp, FN BR 92,3%, acurácia 61,5%, P95 83 a 89 s, cobertura por hop (100% das cadeias; 73,9% dos hops com as 6 fontes). Só o kappa falta.
+- **Material de anotação** (120 URLs, planilhas A e B, `kappa.py`) e campos automáticos das 1.200 URLs ([anotacao.md](anotacao.md)).
+- **Texto do TG** redigido inteiro (Resumo, Abstract, Introdução, Capítulos I a III, Referências), com Quadro 3 corrigido, citações de Petelka/Lain e Costa Junior corrigidas, ameaças à validade, ética/LGPD e trabalhos futuros.
 
 ## 2. Falta, em ordem de prioridade
 
-### A. Dados do experimento (bloqueia o resultado central do TG)
-| # | Pendência | Quem | Estado |
+### A. Só você pode fazer (bloqueiam a entrega)
+| # | Pendência | Onde entra no TG | Prazo sugerido |
 |---|---|---|---|
-| A1 | **Benignas internacionais** (o grupo `ben_intl_300` ainda não existe; nome de arquivo esperado: `intl_benign_independent_export.csv`): as 300 atuais são só o topo do Tranco (google.com, youtube.com...); sem captura e sem estrato "difícil" (páginas legítimas de login e verificação de marcas internacionais). Mesmo problema que já corrigimos nas benignas BR | Claude (próximo fetch) | ⬜ **próximo fetch recomendado** |
-| A2 | ~~Maliciosas internacionais~~ ✅ **feito em 13/10/2026**: 300 recentes, 60% vivas, sem português ([maliciosas-internacionais.md](maliciosas-internacionais.md)). O conjunto antigo não deve ser usado | Claude | ✅ |
-| A3 | **Rodar a avaliação** (em andamento: `mal_br_300` e `ben_br_300` feitos (14-15/10), 181 e 276 analisadas, ver [avaliacao-resultados-parciais.md](avaliacao-resultados-parciais.md); os 4 grupos concluídos até 17/10 (ver §10)) dos 4 grupos contra a API (`collect`), respeitando as cotas: VirusTotal 500 req/dia (~5 dias) e urlscan 100 submissões/hora | Claude + tempo | ⬜ |
-| A4 | ✅ escrito em 15/10 (`analyze_ab.py`, ver avaliacao-resultados-parciais.md §6). **Script de análise A/B** (`score_aditivo` com e sem léxico BR, ganho em pp, FP por estrato, IC 95%, McNemar, estratificação por sinal de seleção, ablação placebo) | Claude | ⬜ |
-| A5 | **Revisar à mão uma amostra** (10% a 20%) das benignas novas e das maliciosas independentes (a seleção é automática) | **Você** | ⬜ |
+| A1 | **Anotar a planilha A** e **garantir que a segunda pessoa anote a B** (`Desktop\Anotacao_Lupa`). Depois, colocar as duas em `lupa_pipeline/anotacao/preenchidas/` e me pedir para rodar o kappa | 3.2.6 e a linha do kappa na Tabela 11 | **hoje (20/10)** era o prazo sugerido; no máximo 22/10 |
+| A2 | **Levar ao orientador as decisões** da seção 3 (natureza da pesquisa, resultado negativo, meta de P95, tamanho do dataset, defeito do VirusTotal) | vários | antes de 26/10 (pode ser na própria entrega) |
+| A3 | **Formulário de usabilidade (SUS)**, 10 a 20 pessoas, **ou** retirar as seções 2.5 (último parágrafo) e 3.2.7 com aval do orientador | 2.5 e 3.2.7 | 23/10 |
+| A4 | **Conferir nas fontes** os números e trabalhos não verificados (Cofense, FBSP, Silverguard, ADDP, Starti, Bitly/Rebrandly/Cuttly, Saka, Augusto, Coutinho, Gochhait, Cruz, Souza, Guarizi, Teixeira, Barros, Minillo Moreira) e a **autoria do estudo dos 622 encurtadores** (provavelmente Maggi et al., WWW 2013, e não Antoniades) | Introdução, Cap. I, Referências | 24/10 |
+| A5 | **Recapturar os prints** (Figuras 4 a 8) e capturar os que faltam: login, dashboard, cadeia com vários hops ([urls-de-teste-hops.md](urls-de-teste-hops.md)), painel de denúncia e `/admin/denuncias` | 3.1 | 24/10 |
+| A6 | **Atualizar as Figuras 1, 2 e 3** (notas em vermelho abaixo de cada uma) e **criar** o diagrama entidade-relacionamento e o diagrama de sequência | 2.4 | 24/10 |
+| A7 | Revisar o **Abstract**, preencher a **titulação do orientador** na folha de rosto, atualizar sumário e listas, **apagar todo o vermelho** (inclusive a página de pendências) | todo o documento | 25/10 |
 
-### B. Anotação e publicação do dataset (exigidos pelo PTG)
-| # | Pendência | Quem | Estado |
-|---|---|---|---|
-| B1 | **Anotação manual** de 120 URLs (planilha A para você, B para a segunda pessoa): material **pronto** em `DesktopAnotacao_Lupa` e `lupa_pipeline/anotacao/`; protocolo em [anotacao.md](anotacao.md). Campos automáticos das 1.200 URLs já preenchidos | **Você** | 🟡 material pronto, falta anotar |
-| B2 | **Segundo anotador** e **kappa de Cohen** (meta ≥ 0,75, 10% do dataset): o script `kappa.py` já existe (rodar depois que as duas planilhas voltarem) | **Você** (precisa de outra pessoa) | ⬜ |
-| B3 | **Schema JSON, README do dataset, script de validação, licença CC-BY** | Claude | ⬜ |
-| B4 | **Publicar no Zenodo** (DOI) | **Você** (conta no Zenodo) | ⬜ |
-
-### C. Medidas que o PTG promete (3.6)
-| # | Pendência | Estado |
+### B. Eu posso fazer (é só pedir)
+| # | Pendência | Observação |
 |---|---|---|
-| C1 | Medir **tempo por URL (P95)**, **cobertura por hop** e latência por fonte (instrumentar o worker) | ⬜ |
-| C2 | Acurácia, falsos positivos e falsos negativos por grupo (sai do A4) | ⬜ |
-| C3 | **Avaliação de usabilidade** com usuários (formulário + SUS, 10 a 20 pessoas), recomendada pelo Modelo TG ADS | **Você** | ⬜ |
+| B1 | **Rodar o kappa** e preencher 3.2.6 e a Tabela 11 no documento | Depende de A1 |
+| B2 | **Pacote do dataset**: JSON Schema, README (critérios de coleta, campos, citação), script de validação, arquivo de licença CC-BY 4.0 | Exigido pelo PTG (3.4); a publicação no Zenodo fica para depois do aval (você cria a conta) |
+| B3 | **Corrigir o defeito do VirusTotal** (`virusTotal.ts` lê `last_analysis_stats` em vez de `attributes.stats` para URLs novas) **e repetir a avaliação** | **Só se o orientador pedir.** Leva ~4 dias de cota (até ~25/10, apertado). Sem isso, fica como limitação: no pior caso nenhum resultado muda |
+| B4 | Print do terminal com os testes (14 suítes, 102 testes; pipeline 29) e relatório de cobertura (`jest --coverage`) | 3.1, se o orientador quiser |
+| B5 | Gráficos para o Capítulo III (detecção por grupo, distribuição de scores, P95 por grupo) | Opcional |
+| B6 | Commit de tudo o que está pendente (documento, correções em `docs/`) | Aguardando seu pedido |
 
-### D. Texto do TG (depende de A a C)
-| # | Pendência | Estado |
-|---|---|---|
-| D1 | **Capítulo III** (desenvolvimento, resultados, trabalhos futuros, considerações finais) | ⬜ |
-| D2 | Corrigir o **Quadro 3**, os **limiares das Figuras 5 e 6** (85 e 40 contra 80 e 50) e atualizar as **Figuras 1 e 2** | ⬜ |
-| D3 | Corrigir as **3 citações erradas** (Petelka/Lain, Choo, Costa Junior) e conferir as demais (ver auditoria, seção 7) | **Você** | ⬜ |
-| D4 | **Recapturar os prints** (cor do hop e texto do WHOIS mudaram) e fazer os que faltam (cadeia com vários hops, painel de denúncia, tela de revisão, contagem regressiva do risco alto) | **Você** + Claude | ⬜ |
-| D5 | Reescrever o **Resumo** com os resultados; seção de **LGPD e ética**; **ameaças à validade** | ⬜ |
+### C. Não será feito (registrado como limitação ou trabalho futuro)
+- **Benignas internacionais com sites navegáveis e estrato difícil:** a avaliação já foi feita com o topo do Tranco; ~30% do grupo é infraestrutura sem site (limitação, 3.3).
+- **Estratificação por sinal de seleção e ablação "placebo"** do léxico: perderam sentido com ganho 0,0 pp (não há efeito a decompor).
+- **Revisão manual separada de 10% a 20% das benignas novas:** coberta pela amostra de anotação (60 benignas entre os 120 itens).
+- **Análise do conteúdo da página**, veredito em duas fases, calibração dos pesos, configurar alertas: trabalhos futuros (3.4).
+- **Publicação no Zenodo** antes de 26/10: só depois do aval do orientador (o pacote B2 fica pronto).
 
-## 3. Decisões tomadas e pendentes
-| Tema | Decisão (13/10/2026) |
+## 3. Decisões
+| Tema | Situação |
 |---|---|
-| **Prazo** | Entregar a **documentação ao orientador até 26/10/2026**; ele avalia e avisa se houver ajuste antes da banca |
-| **Natureza da pesquisa** | **Decidido (13/10/2026): natureza aplicada, com delineamento experimental** (Gil classifica por finalidade e por procedimento; não são excludentes). O experimento A/B justifica "experimental"; o produto justifica "aplicada". Confirmar com o orientador na entrega |
-| **Re-análise automática** | **Desligada por padrão** (`REANALYSIS_ENABLED`); o PTG a exclui do escopo. **Não citar no TG.** O botão manual "Reanalisar" continua |
-| **CERT.br e SaferNet** | **Sem pedido formal de dados.** No TG: "não foram solicitados"; as fontes alternativas estão justificadas em `fontes-prometidas-no-ptg.md` |
-| **PhishTank `checkurl`** | Entra **sem script extra**: o Lupa já consulta o `checkurl` de cada URL durante a avaliação (campo `score_phishtank_urlhaus`: 15 = verificado). Ver seção 4 |
-| **Teste de SSL** | **Feito (opções 1 e 2):** motivos separados (cadeia incompleta não pontua) e análise de sensibilidade garantida (`score_aditivo_sem_whois`); detalhes em `limitacoes-ssl-e-p95.md` |
-| **P95 de 8 s** | Medir (já instrumentado) e **redefinir a meta** com justificativa; análise progressiva como trabalho futuro. Validar com o orientador |
+| **Natureza da pesquisa** | Decidido (13/10): **aplicada, com delineamento experimental**. Confirmar com o orientador |
+| **Resultado da hipótese** | Ganho do léxico = 0,0 pp (não confirmada); FP BR = 0,0% (atingida). Decisão: **reportar como está**, sem mexer em pesos depois de ver os dados. Validar o tom com o orientador |
+| **Meta de P95 (8 s)** | Não atingida (83 a 89 s). Proposta: reformular para "veredito parcial em poucos segundos" e propor a análise progressiva como trabalho futuro. Validar |
+| **Tamanho do dataset** | PTG diz ~600 (Objetivo 3) e 4 × 300 = 1.200 (3.3). A avaliação usou 1.200. Definir o que será publicado |
+| **Defeito do VirusTotal** (§11 de `avaliacao-resultados-parciais.md`) | **Pendente:** manter como limitação (recomendado pelo prazo; pior caso não muda nada) ou corrigir e repetir (B3) |
+| **Re-análise automática** | Desligada; **não citar no TG** |
+| **CERT.br e SaferNet** | Sem pedido formal; no TG: "não foram solicitados" |
+| **Teste de SSL** | Feito: motivos separados (cadeia incompleta não pontua) e análise de sensibilidade sem WHOIS/SSL (não muda as conclusões) |
 
-### O que o `checkurl` do PhishTank muda (e o que não muda)
-- **Muda a confiança no rótulo "malicioso".** As maliciosas independentes foram escolhidas por **país de hospedagem** e por tag colaborativa (urlscan/PhishStats), que têm ruído.
-  O PhishTank é verificação comunitária **independente do critério de seleção**: uma URL "verificada" lá tem rótulo muito mais forte. Permite relatar "X% das maliciosas foram
-  verificadas por uma fonte independente" e escolher um subconjunto de **alta confiança** para a anotação manual (menos trabalho no kappa).
-- **Não muda o resultado do A/B** (ganho do léxico BR) nem o score do Lupa além do que ele já faz em tempo de execução.
-- **Custo:** nenhum a mais, porque a consulta já acontece na avaliação. Limite do serviço: 1 por 20 s (≈ 6,7 h para 1.200 URLs, e isso soma ao tempo da avaliação).
-- **Cobertura esperada baixa:** o PhishTank só lista o que a comunidade verificou; não vale prometer percentual. Medir e relatar.
-
-## 3b. Cronograma até 26/10 (13 dias)
-Caminho crítico: **a cota do VirusTotal (500 consultas por dia, ~250 URLs por dia)**. Os 1.200 URLs levam ~5 dias de coleta; começar logo.
+## 3b. Cronograma até 26/10
 | Quando | Claude | Você |
 |---|---|---|
-| **13/10** (hoje) ✅ | Instrumentação do P95; re-análise desligada; SSL por motivo; variantes exatas de score; conjuntos do experimento; roteiro (`avaliacao-runbook.md`) | Natureza decidida |
-| **14/10** | **Iniciar a avaliação** pelo `avaliacao-runbook.md` (grupos BR primeiro: 600 URLs); fetch das benignas internacionais (precisa estar pronto para o grupo 4) | Começar a anotação de uma amostra (~120 URLs) e achar o **segundo anotador** |
-| **15 a 19/10** | Avaliação dos grupos internacionais (600 URLs) em paralelo; script de análise A/B; schema/README do dataset | Enviar o **formulário de usabilidade** (meta: 10 respostas até 21/10); corrigir as 3 citações; recapturar os prints |
-| **20 a 22/10** | Rodar a análise, tabelas, gráficos, P95 e sensibilidade; pacote do dataset | Kappa com o segundo anotador; começar o Capítulo III |
-| **23 a 25/10** | Revisão do texto, conferência de números e das afirmações | Fechar o texto (Resumo, Capítulo III, Considerações finais, trabalhos futuros) |
-| **26/10** | — | **Entregar ao orientador** |
-Riscos: cota do VirusTotal falhar (plano B: reduzir a 200 URLs por grupo e declarar); segundo anotador indisponível (plano B: kappa numa amostra menor e declarar);
-publicação no Zenodo pode ficar para **depois do aval do orientador** (entregar o pacote pronto para publicação e o plano).
+| **20 a 22/10** | B2 (pacote do dataset); B1 assim que as planilhas voltarem | **A1 anotação (você e a segunda pessoa)**; A3 enviar o formulário |
+| **23 a 24/10** | Atualizar o documento com kappa (e SUS, se houver); B4/B5 se quiser | A4 conferir citações; A5 prints; A6 diagramas |
+| **25/10** | Revisão final de números e afirmações | A7 revisão final, apagar o vermelho |
+| **26/10** | — | **Entregar ao orientador** (com as decisões da seção 3) |
+Riscos: segunda pessoa não anotar a tempo (plano B: entregar sem kappa, declarado como pendente, ou kappa numa amostra menor); formulário sem respostas (plano B: retirar a seção com aval).
 
-## 4. Problemas conhecidos, sem correção prevista (registrar como limitação)
-- Idade do domínio vem vazia para `.br` (WHOIS não devolve a data): o sinal de "domínio recente" não funciona no TLD do projeto.
-- O teste de SSL do Node não completa certificados intermediários: sites legítimos com cadeia incompleta levam +3 pontos.
-- Apenas ~30% a 60% das URLs maliciosas coletadas estão vivas no momento da captura.
-- O P95 de 8 s do PTG deve falhar (limite do VirusTotal grátis e submissão ao urlscan).
+## 4. Problemas conhecidos (já registrados como limitação no TG, seção 3.3)
+- **VirusTotal indisponível em 24% dos hops** (defeito para URLs novas + cota); pior caso não muda nenhuma classificação.
+- Idade do domínio vem vazia para `.br` (WHOIS não devolve a data); o "país" é o do registrante.
+- O Node não completa certificados intermediários (cadeia incompleta **não** é penalizada desde 13/10).
+- Decaimento: 40% das maliciosas BR e 27% das internacionais já estavam fora do ar na avaliação.
+- P95 muito acima de 8 s (VirusTotal grátis, PhishTank 1 consulta/20 s, sandbox do urlscan).

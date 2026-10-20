@@ -1,5 +1,7 @@
 # Roteiro do TG: o que escrever e o que registrar, seguindo o Modelo TG ADS
 
+> **Atualização 20/10/2026:** o texto completo já está em [TG_Lupa_rascunho.docx](TG_Lupa_rascunho.docx). Os estados ⬜/🟡 abaixo são de 08/10 e não foram revistos item a item; a lista atual de pendências é [o-que-falta.md](o-que-falta.md).
+
 Mapeia a estrutura do `Modelo TG ADS 2022 v1.doc` (que exige Capítulo III de resultados) ao que o Lupa já tem e ao que
 ainda precisa ser **produzido ou capturado**. Cada item tem um estado: ✅ já temos · 🟡 temos parcial · ⬜ falta.
 

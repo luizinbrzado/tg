@@ -132,7 +132,7 @@ re-análise (como o código faz) tem a base técnica para os alertas; quem a exc
 
 O PTG se contradiz nos limiares: texto 50 e 80; figuras 40 e 85. O código segue o texto (50 e 80). Corrigir as figuras ou o texto.
 
-> **Esta seção de prioridades ficou desatualizada** (cita Docker e urlscan como pendentes, já feitos). A lista atual está em [o-que-falta.md](o-que-falta.md).
+> **Esta seção de prioridades ficou desatualizada.** A lista atual está em [o-que-falta.md](o-que-falta.md) (20/10/2026).
 
 ## 5. Prioridades sugeridas
 
