@@ -186,3 +186,7 @@
 ## 21/10/2026: rótulos suspeitos sinalizados (não corrigidos)
 - Dataset: novas colunas `rotulo_suspeito` e `motivo_suspeita` (LBR-0197 `nfe.fazenda.gov.br`, LBR-0683 `example.com`); `label` mantido para reproduzir o TG. README orienta usar `label_humano` e excluir suspeitos. Validação OK; 38 testes.
 - TG (`TG_Lupa_rascunho.docx`, seção 3.3): frase sobre o ruído atualizada com example.com e a sinalização.
+
+## 21/10/2026: formulário de avaliação com usuários
+- `docs/formulario/criar_formulario.gs` (Google Apps Script) cria o Google Form: consentimento, perfil, 3 telas (A/B/C sem revelar o nível), SUS de 10 itens e aceitação; planilha de respostas e pasta no Drive. Prints novos das 3 telas (21/10) em `docs/img/tela-preview-*-2026-10-21.png`. Método, cálculo do SUS e limitações em `docs/formulario/README.md`.
+- Limitação principal: participantes veem imagens, não usam o sistema (SUS como percepção).
