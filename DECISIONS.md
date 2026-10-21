@@ -190,3 +190,6 @@
 ## 21/10/2026: formulário de avaliação com usuários
 - `docs/formulario/criar_formulario.gs` (Google Apps Script) cria o Google Form: consentimento, perfil, 3 telas (A/B/C sem revelar o nível), SUS de 10 itens e aceitação; planilha de respostas e pasta no Drive. Prints novos das 3 telas (21/10) em `docs/img/tela-preview-*-2026-10-21.png`. Método, cálculo do SUS e limitações em `docs/formulario/README.md`.
 - Limitação principal: participantes veem imagens, não usam o sistema (SUS como percepção).
+
+## 21/10/2026: formulário publicado
+- Google Form criado pelo script e publicado; aguardando respostas (meta 10 a 20 até 23/10).
