@@ -32,7 +32,7 @@ class Esquema(unittest.TestCase):
         self.schema = pk.json_schema()
         self.reg = {n: "" for n in pk.NAMES} | {
             "id": "LBR-0001", "grupo": "mal_br", "url": "https://a.com.br/x", "label": "phishing", "dominio": "a.com.br", "tld": ".com.br",
-            "fonte_coleta": "phishstats", "criterio_selecao": "hosting_country_BR", "idioma_conteudo": "pt-BR",
+            "rotulo_suspeito": "false", "fonte_coleta": "phishstats", "criterio_selecao": "hosting_country_BR", "idioma_conteudo": "pt-BR",
             "features_lexicas": '{"score": 0, "signals": []}', "anotacao_humana": "false", "vetor_distribuicao": "desconhecido",
             "lupa_status": "analisado", "lupa_score_final": "80", "lupa_tier": "critico",
         }
@@ -53,6 +53,14 @@ class Esquema(unittest.TestCase):
         erros = " | ".join(dv.validar_registro(r, self.schema))
         self.assertIn("ausente: grupo", erros)
         self.assertIn("não previsto no esquema: coluna_nova", erros)
+
+    def test_rotulo_suspeito_obrigatorio_e_booleano(self):
+        self.assertIn("rotulo_suspeito", " ".join(dv.validar_registro(self.reg | {"rotulo_suspeito": ""}, self.schema)))
+        self.assertEqual(dv.validar_registro(self.reg | {"rotulo_suspeito": "true", "motivo_suspeita": "x"}, self.schema), [])
+
+    def test_suspeitos_nao_mudam_o_label(self):
+        for (grupo, _url) in pk.ROTULO_SUSPEITO:
+            self.assertIn(grupo, ("mal_br", "mal_intl"))
 
     def test_campos_unicos_e_documentados(self):
         self.assertEqual(len(pk.NAMES), len(set(pk.NAMES)))

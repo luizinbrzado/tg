@@ -39,6 +39,8 @@ lexical features from a Brazilian-Portuguese threat model, a human-annotated str
 | `grupo` | string | Grupo do experimento: maliciosas BR, benignas BR, maliciosas internacionais, benignas internacionais. |
 | `url` | string | URL completa observada. ATENÇÃO: URLs maliciosas reais; não abrir em navegador. |
 | `label` | string | Rótulo de origem (Quadro 5 do PTG): phishing (feeds públicos) ou benigna (listas curadas). |
+| `rotulo_suspeito` | boolean | true se o rótulo de origem é sabidamente duvidoso (o label NÃO foi alterado; ver motivo_suspeita). |
+| `motivo_suspeita` | string (pode ser vazio) | Por que o rótulo de origem é duvidoso (vazio se rotulo_suspeito = false). |
 | `dominio` | string | Host da URL. |
 | `tld` | string | Sufixo público do domínio, com ponto inicial (ex.: .com.br). |
 | `fonte_coleta` | string | Origem da observação. |
@@ -85,9 +87,10 @@ Cada URL foi submetida à API do Lupa entre 14 e 17/10/2026, com o cache das fon
 Somando o teto do VirusTotal (25 pontos) a esses casos, nenhuma URL mudaria de classificação.
 
 ## Problemas conhecidos (rótulos de origem e avaliação)
-- **Ruído no rótulo `phishing`:** os feeds trazem URLs legítimas. Exemplos encontrados: `https://www.nfe.fazenda.gov.br/...` (LBR-0197, `mal_br`) e `https://example.com/`
-  (`mal_intl`, marcada como phishing por uma tag de terceiro no urlscan.io; a mesma URL também está em `ben_intl`). A amostra anotada por humanos mede esse ruído; os rótulos não foram corrigidos à mão
-  para preservar o experimento como executado.
+- **Ruído no rótulo `phishing`:** os feeds trazem URLs legítimas. As encontradas estão **sinalizadas** com `rotulo_suspeito = true` e o motivo em `motivo_suspeita`
+  (2 registros: `https://www.nfe.fazenda.gov.br/...` em `mal_br` e `https://example.com/` em `mal_intl`, que também aparece em `ben_intl`).
+  O `label` **não foi alterado**, para que o dataset reproduza os números do experimento. Para análises com rótulo mais limpo, use `label_humano` quando existir e exclua `rotulo_suspeito = true`.
+  A amostra anotada por humanos mede a extensão desse ruído; outras URLs legítimas podem existir entre as rotuladas como `phishing`.
 - **`lupa_status = nao_concluido`:** 1 URL (`https://ozon.ru/`) cuja análise não terminou dentro do prazo de espera do script de coleta.
 - **VirusTotal:** ver a limitação na seção anterior.
 

@@ -9,6 +9,8 @@
     "grupo",
     "url",
     "label",
+    "rotulo_suspeito",
+    "motivo_suspeita",
     "dominio",
     "tld",
     "fonte_coleta",
@@ -69,6 +71,14 @@
         "phishing",
         "benigna"
       ],
+      "type": "string"
+    },
+    "rotulo_suspeito": {
+      "description": "true se o rótulo de origem é sabidamente duvidoso (o label NÃO foi alterado; ver motivo_suspeita).",
+      "type": "boolean"
+    },
+    "motivo_suspeita": {
+      "description": "Por que o rótulo de origem é duvidoso (vazio se rotulo_suspeito = false).",
       "type": "string"
     },
     "dominio": {

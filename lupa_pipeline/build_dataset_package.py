@@ -31,6 +31,14 @@ VERSION = "1.0.0"
 GRUPOS = [("mal_br", "phishing"), ("ben_br", "benigna"), ("mal_intl", "phishing"), ("ben_intl", "benigna")]
 
 TIPOS_GOLPE = ["pix", "falsa-central", "renda-extra", "falso-govbr", "falso-correios", "falso-banco", "loja-falsa", "outro", "nao-se-aplica"]
+# Rótulos de origem que sabemos estar errados. NÃO alteram `label` (o dataset reproduz o experimento do TG);
+# ficam sinalizados em rotulo_suspeito/motivo_suspeita. Para rótulo limpo, use label_humano quando existir.
+ROTULO_SUSPEITO = {
+    ("mal_intl", "https://example.com/"): "domínio reservado para exemplos (RFC 2606); veio com tag de phishing de terceiro no urlscan.io",
+    ("mal_br", "https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g=&AspxAutoDetectCookieSupport=1"):
+        "página do portal oficial da Nota Fiscal Eletrônica (gov.br)",
+}
+
 IDIOMAS = ["pt-BR", "pt", "en", "es", "misto", "outro", "desconhecido", "indisponivel"]
 
 # (nome, tipo JSON, pode ser vazio, descrição, restrições extras do JSON Schema)
@@ -39,6 +47,8 @@ FIELDS = [
     ("grupo", "string", False, "Grupo do experimento: maliciosas BR, benignas BR, maliciosas internacionais, benignas internacionais.", {"enum": ["mal_br", "ben_br", "mal_intl", "ben_intl"]}),
     ("url", "string", False, "URL completa observada. ATENÇÃO: URLs maliciosas reais; não abrir em navegador.", {"pattern": r"^https?://"}),
     ("label", "string", False, "Rótulo de origem (Quadro 5 do PTG): phishing (feeds públicos) ou benigna (listas curadas).", {"enum": ["phishing", "benigna"]}),
+    ("rotulo_suspeito", "boolean", False, "true se o rótulo de origem é sabidamente duvidoso (o label NÃO foi alterado; ver motivo_suspeita).", {}),
+    ("motivo_suspeita", "string", True, "Por que o rótulo de origem é duvidoso (vazio se rotulo_suspeito = false).", {}),
     ("dominio", "string", False, "Host da URL.", {}),
     ("tld", "string", False, "Sufixo público do domínio, com ponto inicial (ex.: .com.br).", {"pattern": r"^\."}),
     ("fonte_coleta", "string", False, "Origem da observação.", {"enum": ["phishstats", "urlscan", "tranco", "manual"]}),
@@ -162,6 +172,8 @@ def montar() -> list[dict]:
             crit = r.get("selection_basis") or ("tranco_topo_do_ranking" if grupo == "ben_intl" else "benignas_iniciais_tranco_e_curadoria")
             linhas.append({
                 "id": f"LBR-{n:04d}", "grupo": grupo, "url": url, "label": label,
+                "rotulo_suspeito": "true" if (grupo, url) in ROTULO_SUSPEITO else "false",
+                "motivo_suspeita": ROTULO_SUSPEITO.get((grupo, url), ""),
                 "dominio": r.get("domain") or (urlsplit(url).hostname or ""),
                 "tld": norm_tld(url, r.get("tld", "")),
                 "fonte_coleta": r.get("source", ""), "criterio_selecao": crit,
@@ -216,6 +228,7 @@ def readme(linhas: list[dict]) -> str:
     anal = Counter(l["grupo"] for l in linhas if l["lupa_status"] == "analisado")
     hum = sum(l["anotacao_humana"] == "true" for l in linhas)
     hum_cons = sum(bool(l["label_humano"]) for l in linhas)
+    n_susp = sum(l["rotulo_suspeito"] == "true" for l in linhas)
     idi = Counter(l["idioma_conteudo"] for l in linhas)
     nomes = {"mal_br": "Maliciosas BR", "ben_br": "Benignas BR", "mal_intl": "Maliciosas internacionais", "ben_intl": "Benignas internacionais"}
     tab = "\n".join(f"| {nomes[g]} (`{g}`) | {por[g]} | {viva[g]} | {anal[g]} |" for g, _ in GRUPOS)
@@ -271,9 +284,10 @@ Cada URL foi submetida à API do Lupa entre 14 e 17/10/2026, com o cache das fon
 Somando o teto do VirusTotal (25 pontos) a esses casos, nenhuma URL mudaria de classificação.
 
 ## Problemas conhecidos (rótulos de origem e avaliação)
-- **Ruído no rótulo `phishing`:** os feeds trazem URLs legítimas. Exemplos encontrados: `https://www.nfe.fazenda.gov.br/...` (LBR-0197, `mal_br`) e `https://example.com/`
-  (`mal_intl`, marcada como phishing por uma tag de terceiro no urlscan.io; a mesma URL também está em `ben_intl`). A amostra anotada por humanos mede esse ruído; os rótulos não foram corrigidos à mão
-  para preservar o experimento como executado.
+- **Ruído no rótulo `phishing`:** os feeds trazem URLs legítimas. As encontradas estão **sinalizadas** com `rotulo_suspeito = true` e o motivo em `motivo_suspeita`
+  ({n_susp} registros: `https://www.nfe.fazenda.gov.br/...` em `mal_br` e `https://example.com/` em `mal_intl`, que também aparece em `ben_intl`).
+  O `label` **não foi alterado**, para que o dataset reproduza os números do experimento. Para análises com rótulo mais limpo, use `label_humano` quando existir e exclua `rotulo_suspeito = true`.
+  A amostra anotada por humanos mede a extensão desse ruído; outras URLs legítimas podem existir entre as rotuladas como `phishing`.
 - **`lupa_status = nao_concluido`:** 1 URL (`https://ozon.ru/`) cuja análise não terminou dentro do prazo de espera do script de coleta.
 - **VirusTotal:** ver a limitação na seção anterior.
 
@@ -364,6 +378,10 @@ def main():
     print("avaliadas pelo Lupa:", dict(Counter(l["lupa_status"] for l in linhas)))
     print("na amostra humana:", sum(l["anotacao_humana"] == "true" for l in linhas), "| com consenso:", sum(bool(l["label_humano"]) for l in linhas))
     print("URLs repetidas entre grupos:", len(dup), dup[:5])
+    susp = [l["id"] for l in linhas if l["rotulo_suspeito"] == "true"]
+    print("rótulos suspeitos:", susp)
+    if len(susp) != len(ROTULO_SUSPEITO):
+        raise SystemExit(f"ERRO: {len(ROTULO_SUSPEITO)} rótulos suspeitos declarados, {len(susp)} encontrados no dataset (URL digitada errada?)")
     print("zip:", zpath)
 
 
