@@ -15,7 +15,7 @@ Saída: `lupa_pipeline/publicacao/lupa-br-dataset/` e `lupa_pipeline/publicacao/
 ## O que tem no pacote
 | Arquivo | Conteúdo |
 |---|---|
-| `lupa_br_dataset.csv` | 1.200 registros, 36 campos: os 10 do Quadro 5 do PTG, metadados de seleção e captura, sugestões automáticas (identificadas como tal) e o resultado do Lupa na avaliação (`lupa_*`) |
+| `lupa_br_dataset.csv` | 1.200 registros, 38 campos: os 10 do Quadro 5 do PTG, metadados de seleção e captura, sugestões automáticas (identificadas como tal) e o resultado do Lupa na avaliação (`lupa_*`) |
 | `schema.json` | JSON Schema draft 2020-12, gerado da mesma definição de campos (`FIELDS`) que gera o CSV e a tabela do README, para os três não divergirem |
 | `validate.py` | validação só com a biblioteca padrão do Python (tipos, vocabulários, padrões, limites, campos obrigatórios e extras, id único, JSON das features) |
 | `README.md` | composição, critérios de seleção, campos, anotação, avaliação, **problemas conhecidos**, fontes, citação, licença, aviso de segurança |
@@ -24,7 +24,9 @@ Saída: `lupa_pipeline/publicacao/lupa-br-dataset/` e `lupa_pipeline/publicacao/
 ## Decisões
 - **Quadro 5 completo**, mas honesto: `tipo_golpe` e `marca_impersonada` só vêm de anotação humana (amostra de 10%); nas demais ficam vazios e existem as colunas `*_sugerido(a)`.
   `vetor_distribuicao` = `desconhecido` (os feeds não informam).
-- **Rótulos de origem não corrigidos à mão**: o dataset reproduz o experimento como foi executado; o ruído conhecido é declarado no README.
+- **Rótulos de origem não corrigidos, mas sinalizados** (decisão de 21/10/2026): o `label` continua o da fonte, para o dataset reproduzir os números do TG (Tabelas 10 e 11).
+  Os casos conhecidos têm `rotulo_suspeito = true` e o motivo; o README orienta usar `label_humano` (quando existir) e excluir os suspeitos para análises com rótulo limpo.
+  Corrigir só os casos achados por acaso daria falsa impressão de limpeza; a amostra anotada mede a extensão real do ruído. Para acrescentar um caso: dicionário `ROTULO_SUSPEITO` no gerador.
 - **Sem snapshots de HTML** no pacote (são páginas de phishing; ficam fora, como já estavam fora do git) e **sem as planilhas brutas** dos anotadores nem o gabarito.
 - **URLs maliciosas publicadas sem ofuscação**, como em bases públicas (PhishTank, URLhaus), com aviso para não abrir em navegador.
 - O `.zenodo.json` lista o orientador como "Supervisor"; o DOI só existe depois do upload.
@@ -32,9 +34,9 @@ Saída: `lupa_pipeline/publicacao/lupa-br-dataset/` e `lupa_pipeline/publicacao/
 ## Problemas encontrados ao montar o pacote (registrados no README do dataset)
 | Problema | Detalhe | Tratamento |
 |---|---|---|
-| `https://example.com/` está em `mal_intl` **e** em `ben_intl` | O urlscan.io a trazia com a tag `phishing` de terceiros: ruído de rótulo, como `nfe.fazenda.gov.br` (LBR-0197) em `mal_br` | Mantida nos dois grupos e declarada; a anotação humana mede esse ruído |
+| `https://example.com/` está em `mal_intl` (LBR-0683) **e** em `ben_intl` | O urlscan.io a trazia com a tag `phishing` de terceiros: ruído de rótulo, como `nfe.fazenda.gov.br` (LBR-0197) em `mal_br` | **Sinalizadas** (21/10): colunas `rotulo_suspeito` e `motivo_suspeita`; `label` mantido |
 | `https://ozon.ru/` com `erro_script` | O script de coleta desistiu de esperar a análise (timeout) | Publicado como `lupa_status = nao_concluido`; 315 `erro` + 1 `nao_concluido` = os 316 não analisáveis do TG |
 
 ## Conferência
-- Validação: **OK, 1.200 registros válidos**. Testes do pipeline: **36** (7 novos em `test_dataset_package.py`), todos passando.
+- Validação: **OK, 1.200 registros válidos**. Testes do pipeline: **38** (9 novos em `test_dataset_package.py`), todos passando.
 - Coerência com o TG: 884 analisadas; positivos (score ≥ 50) = 14 (`mal_br`) + 46 (`mal_intl`) + 1 (`ben_intl`) = 61, iguais à Tabela 10.

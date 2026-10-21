@@ -182,3 +182,7 @@
 ## 20/10/2026: pacote de publicação do dataset
 - `lupa_pipeline/build_dataset_package.py` gera `lupa_pipeline/publicacao/lupa-br-dataset/` (+ zip): 1.200 registros, 36 campos, JSON Schema, validação só com biblioteca padrão, README, CC BY 4.0, CITATION.cff, `.zenodo.json`. Validação OK; 36 testes do pipeline passando.
 - Achados: `example.com` está em `mal_intl` (tag de terceiro no urlscan) e em `ben_intl`; `ozon.ru` ficou `nao_concluido`. Declarados no README; rótulos não corrigidos à mão. Detalhes em `docs/dataset-publicacao.md`.
+
+## 21/10/2026: rótulos suspeitos sinalizados (não corrigidos)
+- Dataset: novas colunas `rotulo_suspeito` e `motivo_suspeita` (LBR-0197 `nfe.fazenda.gov.br`, LBR-0683 `example.com`); `label` mantido para reproduzir o TG. README orienta usar `label_humano` e excluir suspeitos. Validação OK; 38 testes.
+- TG (`TG_Lupa_rascunho.docx`, seção 3.3): frase sobre o ruído atualizada com example.com e a sinalização.
