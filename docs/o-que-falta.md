@@ -20,10 +20,10 @@ do documento repete esta lista. Estado do dataset: `docker compose run --rm pipe
 | A1 | **Anotar a planilha A** e **garantir que a segunda pessoa anote a B** (`Desktop\Anotacao_Lupa`). Depois, colocar as duas em `lupa_pipeline/anotacao/preenchidas/` e me pedir para rodar o kappa | 3.2.6 e a linha do kappa na Tabela 11 | **hoje (20/10)** era o prazo sugerido; no máximo 22/10 |
 | A2 | **Levar ao orientador as decisões** da seção 3 (natureza da pesquisa, resultado negativo, meta de P95, tamanho do dataset, defeito do VirusTotal) | vários | antes de 26/10 (pode ser na própria entrega) |
 | A3 | **Formulário de usabilidade (SUS)**: ✅ **criado e publicado em 21/10** ([formulario/](formulario/README.md)); **aguardando respostas** (meta 10 a 20 até 23/10). Se não houver respostas suficientes, retirar as seções 2.5 (último parágrafo) e 3.2.7 com aval do orientador | 2.5 e 3.2.7 | 23/10 |
-| A4 | **Conferir nas fontes** os números e trabalhos não verificados (Cofense, FBSP, Silverguard, ADDP, Starti, Bitly/Rebrandly/Cuttly, Saka, Augusto, Coutinho, Gochhait, Cruz, Souza, Guarizi, Teixeira, Barros, Minillo Moreira) e a **autoria do estudo dos 622 encurtadores** (provavelmente Maggi et al., WWW 2013, e não Antoniades) | Introdução, Cap. I, Referências | 24/10 |
+| A4 | ~~Conferir citações~~ ✅ **feito em 21/10** ([citacoes-conferidas.md](citacoes-conferidas.md)): 11 corrigidas, 6 afirmações sem fonte retiradas, 13 notas de rodapé. Só revisar | Introdução, Cap. I, Referências | — |
 | A5 | ~~Prints~~ ✅ **feitos em 21/10** (13 telas capturadas automaticamente com usuário de demonstração; Figuras 4 a 12 do TG): login, dashboard, detalhe, 3 previews, cadeia de 7 hops, painel de denúncia, revisão. Só conferir | 3.1 | — |
-| A6 | **Atualizar as Figuras 1, 2 e 3** (notas em vermelho abaixo de cada uma) e **criar** o diagrama entidade-relacionamento e o diagrama de sequência | 2.4 | 24/10 |
-| A7 | Revisar o **Abstract**, preencher a **titulação do orientador** na folha de rosto, atualizar sumário e listas, **apagar todo o vermelho** (inclusive a página de pendências) | todo o documento | 25/10 |
+| A6 | ~~Diagramas~~ ✅ **feitos em 21/10**: arquitetura, casos de uso, fluxo por hop, entidade-relacionamento e sequência (`docs/img/diagrama-*.png`, gerador em `docs/diagramas/`) | 2.4 | — |
+| A7 | Preencher a **titulação do orientador**, apagar todo o vermelho e atualizar o sumário (Abstract já revisado em 21/10) | todo o documento | 25/10 |
 
 ### B. Eu posso fazer (é só pedir)
 | # | Pendência | Observação |

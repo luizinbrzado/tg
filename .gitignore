@@ -17,3 +17,6 @@ lupa_pipeline/snapshots/
 
 # saidas da avaliacao (CSV/JSON do collect)
 dataset/
+
+# arquivos de trava do Word
+docs/~$*

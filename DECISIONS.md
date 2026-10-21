@@ -196,3 +196,8 @@
 
 ## 21/10/2026: prints do sistema recapturados
 - 13 telas capturadas por automação (Edge headless + CDP) com usuário de demonstração `demo@lupa.test` (admin, só no banco local) e 2 denúncias de teste; TG regenerado com Figuras 4 a 12 novas (14 figuras, 57 páginas). Ver `docs/prints-do-sistema.md`.
+
+## 21/10/2026: citações conferidas, diagramas e testes no TG
+- Citações do PTG conferidas na fonte (`docs/citacoes-conferidas.md`): Maggi (não Antoniades) para os 622 encurtadores; Santana (não Augusto); Gochhait no IJEECS (não IEEE Access); Choo 2023 (POMACS); Lain (não Petelka); FBSP = Pix **ou boletos**; Pix 63 bi transações em 2024. Retirados: 65% de links com encurtador, números da Starti, Cuttly, SHAP, "74% → 35%". 13 notas de rodapé para fontes sem autor.
+- Diagramas novos (arquitetura, casos de uso, fluxo por hop, ER, sequência) e print dos testes com cobertura (80,3% instruções, 82,8% linhas). Abstract revisado.
+- Versão nova salva como `docs/TG_Lupa_rascunho_v3.docx` porque o arquivo anterior estava aberto no Word.
