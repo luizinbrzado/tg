@@ -193,3 +193,6 @@
 
 ## 21/10/2026: formulário publicado
 - Google Form criado pelo script e publicado; aguardando respostas (meta 10 a 20 até 23/10).
+
+## 21/10/2026: prints do sistema recapturados
+- 13 telas capturadas por automação (Edge headless + CDP) com usuário de demonstração `demo@lupa.test` (admin, só no banco local) e 2 denúncias de teste; TG regenerado com Figuras 4 a 12 novas (14 figuras, 57 páginas). Ver `docs/prints-do-sistema.md`.

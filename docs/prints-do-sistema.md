@@ -75,3 +75,11 @@ Os prints acima foram feitos **antes** das correções 1 e 2. Recapture-os para 
 | Detalhe crítico + soma aditiva 27 → 80 | Justificativa do piso | 3.2 Avaliação (com [scoring-evidencia-definitiva.md](scoring-evidencia-definitiva.md)) |
 | Detalhe alto | Exemplo de fontes divergentes (Safe Browsing 0 × urlscan 20) | 3.2 |
 | Aviso do Chrome × preview crítico | Comparação com o modelo que inspira a fricção | 2.4 / 3.2 |
+
+## Atualização de 21/10/2026: todos os prints recapturados
+Capturados automaticamente (Edge headless controlado pelo protocolo de depuração, sem instalar nada) na versão avaliada, em `docs/img/tela-*-2026-10-21.png`:
+login, dashboard, detalhe (crítico, alto, baixo), cadeia com 7 hops (`whatsapp.sebododisco.com.br`, falso negativo real) e com 5 hops (`in.gov.br`), as 3 telas de preview,
+o preview de 7 hops, o painel de denúncia aberto e a tela de revisão. Já estão no TG (Figuras 4 a 12).
+- **Usuário de demonstração:** `demo@lupa.test`, papel admin, criado no banco local para os prints (a senha não foi versionada; está em `/tmp/demo_pw` na máquina, ou crie outro).
+- **Dados criados para os prints:** 4 links novos do usuário de demonstração; o link crítico `AGSN7BgP` (análise real de 14/10) foi associado a ele; 2 denúncias de teste com a descrição "Denúncia de teste criada para os prints do TG." (não confirmar nem exportar para o dataset).
+- **Mantidos de 07/10:** os prints do caso do piso (48 → 80, Figuras 13 e 14), por registrarem o antes e depois; o TG explica que neles a barra do urlscan aparece como "20/15".
