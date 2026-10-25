@@ -28,6 +28,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
 OUT = os.path.join(BASE, "publicacao", "lupa-br-dataset")
 VERSION = "1.0.0"
+DOI = "10.5281/zenodo.23650677"  # reservado no Zenodo em 25/10/2026
 GRUPOS = [("mal_br", "phishing"), ("ben_br", "benigna"), ("mal_intl", "phishing"), ("ben_intl", "benigna")]
 
 TIPOS_GOLPE = ["pix", "falsa-central", "renda-extra", "falso-govbr", "falso-correios", "falso-banco", "loja-falsa", "outro", "nao-se-aplica"]
@@ -237,7 +238,7 @@ def readme(linhas: list[dict]) -> str:
                      else "**Ainda sem consenso preenchido nesta versão** (a anotação dupla está em andamento); os campos humanos estão vazios.")
     return f"""# Lupa-BR Dataset
 
-Versão {VERSION}. Conjunto anotado de **{total} URLs** maliciosas e benignas, brasileiras e internacionais, usado na avaliação do **Lupa**, encurtador de URLs
+Versão {VERSION} · DOI: [{DOI}](https://doi.org/{DOI}). Conjunto anotado de **{total} URLs** maliciosas e benignas, brasileiras e internacionais, usado na avaliação do **Lupa**, encurtador de URLs
 com análise de segurança por hop e modelo de ameaças para o ecossistema brasileiro de fraude digital (Trabalho de Graduação, FATEC Indaiatuba, 2026).
 
 > ⚠️ **Contém URLs de phishing reais.** Não abra as URLs dos grupos `mal_*` em um navegador. Use-as apenas em ambiente controlado e para pesquisa.
@@ -295,7 +296,7 @@ Somando o teto do VirusTotal (25 pontos) a esses casos, nenhuma URL mudaria de c
 PhishStats, urlscan.io, Tranco (Le Pochat et al., 2019) e curadoria manual. O CERT.br e a SaferNet não publicam listas de URLs, e o URLhaus é majoritariamente de malware; por isso não foram usados como fonte.
 
 ## Como citar
-NEVES, L. G. T. **Lupa-BR Dataset**: URLs maliciosas e benignas brasileiras e internacionais anotadas. Versão {VERSION}. Indaiatuba: FATEC Indaiatuba, 2026. Dataset. DOI: (a definir no Zenodo).
+NEVES, L. G. T. **Lupa-BR Dataset**: URLs maliciosas e benignas brasileiras e internacionais anotadas. Versão {VERSION}. Indaiatuba: FATEC Indaiatuba, 2026. Dataset. Zenodo. DOI: {DOI}. Disponível em: https://doi.org/{DOI}.
 
 ## Licença
 CC BY 4.0: uso livre, inclusive comercial, com atribuição. As URLs são fatos observados em fontes públicas; as marcas citadas pertencem a seus titulares e aparecem apenas como alvo de imitação.
@@ -323,6 +324,8 @@ type: dataset
 title: "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas"
 version: "{VERSION}"
 date-released: "2026-10-26"
+doi: "{DOI}"
+url: "https://doi.org/{DOI}"
 license: CC-BY-4.0
 authors:
   - family-names: Neves

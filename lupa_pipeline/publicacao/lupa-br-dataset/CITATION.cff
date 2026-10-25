@@ -4,6 +4,8 @@ type: dataset
 title: "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas"
 version: "1.0.0"
 date-released: "2026-10-26"
+doi: "10.5281/zenodo.23650677"
+url: "https://doi.org/10.5281/zenodo.23650677"
 license: CC-BY-4.0
 authors:
   - family-names: Neves

@@ -1,6 +1,6 @@
 # Lupa-BR Dataset
 
-Versão 1.0.0. Conjunto anotado de **1.200 URLs** maliciosas e benignas, brasileiras e internacionais, usado na avaliação do **Lupa**, encurtador de URLs
+Versão 1.0.0 · DOI: [10.5281/zenodo.23650677](https://doi.org/10.5281/zenodo.23650677). Conjunto anotado de **1.200 URLs** maliciosas e benignas, brasileiras e internacionais, usado na avaliação do **Lupa**, encurtador de URLs
 com análise de segurança por hop e modelo de ameaças para o ecossistema brasileiro de fraude digital (Trabalho de Graduação, FATEC Indaiatuba, 2026).
 
 > ⚠️ **Contém URLs de phishing reais.** Não abra as URLs dos grupos `mal_*` em um navegador. Use-as apenas em ambiente controlado e para pesquisa.
@@ -98,7 +98,7 @@ Somando o teto do VirusTotal (25 pontos) a esses casos, nenhuma URL mudaria de c
 PhishStats, urlscan.io, Tranco (Le Pochat et al., 2019) e curadoria manual. O CERT.br e a SaferNet não publicam listas de URLs, e o URLhaus é majoritariamente de malware; por isso não foram usados como fonte.
 
 ## Como citar
-NEVES, L. G. T. **Lupa-BR Dataset**: URLs maliciosas e benignas brasileiras e internacionais anotadas. Versão 1.0.0. Indaiatuba: FATEC Indaiatuba, 2026. Dataset. DOI: (a definir no Zenodo).
+NEVES, L. G. T. **Lupa-BR Dataset**: URLs maliciosas e benignas brasileiras e internacionais anotadas. Versão 1.0.0. Indaiatuba: FATEC Indaiatuba, 2026. Dataset. Zenodo. DOI: 10.5281/zenodo.23650677. Disponível em: https://doi.org/10.5281/zenodo.23650677.
 
 ## Licença
 CC BY 4.0: uso livre, inclusive comercial, com atribuição. As URLs são fatos observados em fontes públicas; as marcas citadas pertencem a seus titulares e aparecem apenas como alvo de imitação.
