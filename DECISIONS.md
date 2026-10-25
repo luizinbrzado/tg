@@ -201,3 +201,6 @@
 - Citações do PTG conferidas na fonte (`docs/citacoes-conferidas.md`): Maggi (não Antoniades) para os 622 encurtadores; Santana (não Augusto); Gochhait no IJEECS (não IEEE Access); Choo 2023 (POMACS); Lain (não Petelka); FBSP = Pix **ou boletos**; Pix 63 bi transações em 2024. Retirados: 65% de links com encurtador, números da Starti, Cuttly, SHAP, "74% → 35%". 13 notas de rodapé para fontes sem autor.
 - Diagramas novos (arquitetura, casos de uso, fluxo por hop, ER, sequência) e print dos testes com cobertura (80,3% instruções, 82,8% linhas). Abstract revisado.
 - Versão nova salva como `docs/TG_Lupa_rascunho_v3.docx` porque o arquivo anterior estava aberto no Word.
+
+## 25/10/2026: DOI reservado no Zenodo
+- DOI 10.5281/zenodo.23650677 (rascunho, não publicado). Inserido no pacote (README, CITATION.cff) e no TG (Introdução, 2.3.4, 3.4, referência NEVES 2026). Publicação (Publish) depois do aval do orientador. Arquivos para upload copiados em Desktop\Zenodo_Lupa.

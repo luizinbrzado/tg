@@ -1,7 +1,12 @@
 # Pacote de publicação do Lupa-BR Dataset (20/10/2026)
 
 Cumpre o que o PTG promete na seção 3.4 (princípios FAIR, Zenodo com DOI, CC-BY 4.0, CSV, JSON Schema, README com critérios de coleta e citação, script de validação).
-**A publicação no Zenodo ainda não foi feita:** fica para depois do aval do orientador (item B4/A2 de [o-que-falta.md](o-que-falta.md)).
+**DOI reservado em 25/10/2026: [10.5281/zenodo.23650677](https://doi.org/10.5281/zenodo.23650677)** (rascunho no Zenodo; o DOI só resolve depois de clicar em *Publish*, previsto para depois do aval do orientador). O DOI já está no README, no `CITATION.cff` e no TG (Introdução, 2.3.4, 3.4 e Referências).
+
+### Como concluir no Zenodo
+1. Abrir o rascunho e enviar os 6 arquivos de `Desktop\Zenodo_Lupa` (`lupa_br_dataset.csv`, `schema.json`, `README.md`, `validate.py`, `LICENSE`, `CITATION.cff`).
+2. Metadados: tipo Dataset; título "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas"; autor Neves, Luiz Gustavo Trindade (FATEC Indaiatuba); colaborador Munhoz, Michel Moron (Supervisor); licença CC BY 4.0; versão 1.0.0; idiomas português e inglês.
+3. *Save draft*. Depois do aval: *Publish*. Se a anotação humana voltar antes, regenerar o pacote e substituir o CSV no rascunho.
 
 ## Como gerar e validar (dentro do Docker)
 ```bash
