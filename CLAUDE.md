@@ -4,7 +4,7 @@ Contexto de projeto para trabalhar no Lupa. Leia isto antes de mexer em qualquer
 
 ## O que é o Lupa
 
-Encurtador de URLs com análise multifatorial de segurança **por hop** (cada salto da cadeia de redirecionamento é analisado individualmente, não só o destino final) e um modelo de ameaças calibrado para o ecossistema brasileiro de fraude digital (Pix, gov.br falso, bancos/fintechs nacionais, WhatsApp como vetor). É o Trabalho de Graduação de Luiz Gustavo Trindade Neves, curso de Tecnologia em Análise e Desenvolvimento de Sistemas, FATEC Indaiatuba (Dr. Archimedes Lamoglia), orientação do Prof. Michel Moron Munhoz.
+Encurtador de URLs com análise multifatorial de segurança **por hop** (cada salto da cadeia de redirecionamento é analisado individualmente, não só o destino final) e um modelo de ameaças calibrado para o ecossistema brasileiro de fraude digital (Pix, gov.br falso, bancos/fintechs nacionais, WhatsApp como vetor). É o Trabalho de Graduação de Luiz Gustavo Trindade Neves, curso de Tecnologia em Análise e Desenvolvimento de Sistemas, FATEC Indaiatuba (Dr. Archimedes Lamoglia), orientação do Prof. Marlon Palata Fanger Rodrigues.
 
 O documento oficial do projeto (PTG — Projeto de Trabalho de Graduação) está em `~/Desktop/PTG_Lupa_v5 (2).pdf` (fora deste repo — considere copiar para `docs/` se for útil ter versionado). Ele NÃO está em `docs/`, que hoje está vazio (ver seção de lacunas).
 

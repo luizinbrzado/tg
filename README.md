@@ -2,7 +2,7 @@
 
 Encurtador de URLs com análise multifatorial de segurança **por hop** — cada salto da cadeia de redirecionamento é analisado individualmente, não só o destino final — e um modelo de ameaças calibrado para o ecossistema brasileiro de fraude digital (Pix, gov.br falso, bancos/fintechs nacionais, WhatsApp como vetor de distribuição).
 
-Trabalho de Graduação de **Luiz Gustavo Trindade Neves**, curso de Tecnologia em Análise e Desenvolvimento de Sistemas, FATEC Indaiatuba (Dr. Archimedes Lamoglia), orientação do Prof. Michel Moron Munhoz.
+Trabalho de Graduação de **Luiz Gustavo Trindade Neves**, curso de Tecnologia em Análise e Desenvolvimento de Sistemas, FATEC Indaiatuba (Dr. Archimedes Lamoglia), orientação do Prof. Marlon Palata Fanger Rodrigues.
 
 ## Por que existe
 

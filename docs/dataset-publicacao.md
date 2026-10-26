@@ -5,7 +5,7 @@ Cumpre o que o PTG promete na seção 3.4 (princípios FAIR, Zenodo com DOI, CC-
 
 ### Como concluir no Zenodo
 1. Abrir o rascunho e enviar os 6 arquivos de `Desktop\Zenodo_Lupa` (`lupa_br_dataset.csv`, `schema.json`, `README.md`, `validate.py`, `LICENSE`, `CITATION.cff`).
-2. Metadados: tipo Dataset; título "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas"; autor Neves, Luiz Gustavo Trindade (FATEC Indaiatuba); colaborador Munhoz, Michel Moron (Supervisor); licença CC BY 4.0; versão 1.0.0; idiomas português e inglês.
+2. Metadados: tipo Dataset; título "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas"; autor Neves, Luiz Gustavo Trindade (FATEC Indaiatuba); colaborador Rodrigues, Marlon Palata Fanger (Supervisor); licença CC BY 4.0; versão 1.0.0; idiomas português e inglês.
 3. *Save draft*. Depois do aval: *Publish*. Se a anotação humana voltar antes, regenerar o pacote e substituir o CSV no rascunho.
 
 ## Como gerar e validar (dentro do Docker)
