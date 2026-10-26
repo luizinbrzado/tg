@@ -204,3 +204,21 @@
 
 ## 25/10/2026: DOI reservado no Zenodo
 - DOI 10.5281/zenodo.23650677 (rascunho, não publicado). Inserido no pacote (README, CITATION.cff) e no TG (Introdução, 2.3.4, 3.4, referência NEVES 2026). Publicação (Publish) depois do aval do orientador. Arquivos para upload copiados em Desktop\Zenodo_Lupa.
+
+## 25/10/2026: nome do orientador corrigido
+- O orientador é o **Prof. Marlon Palata Fanger Rodrigues** (o nome anterior, herdado de uma versão antiga, estava errado). Corrigido na folha de rosto e na lista de pendências do TG, no README, no CLAUDE.md, em `docs/dataset-publicacao.md`, no colaborador (Supervisor) do `.zenodo.json` e também nos documentos antigos `docs/PTG_Lupa_v5.docx` (folha de rosto) e `docs/TG_Lupa_rascunho.docx`; pacote e TG regenerados. A titulação (Me./Dr.) segue em vermelho.
+
+## 26/10/2026: formulário de usabilidade no TG
+- 9 participantes. SUS 85,8. TG: 2.5, 3.2.7 (nova Tabela 14), 3.3, 3.5, Resumo e Abstract; referência Lewis e Sauro (2018). Resumo corrigido para "golpes com Pix ou boletos falsos" (correção do FBSP que faltava ali).
+- Kappa calculado (0,88 no campo principal; `lupa_pipeline/anotacao/resultado_kappa.md`), mas **não inserido**: as planilhas foram gravadas por script (openpyxl), e a B foi criada do zero em 25/10; falta o autor confirmar como a anotação foi feita.
+- **Kappa inserido (26/10, depois):** o autor confirmou que a anotação foi feita por duas pessoas com assistência de IA generativa (decisão final de cada anotador). TG: 2.x (método), 3.2.6 com a nova Tabela 13 (kappa por campo), linha do kappa na Tabela 11 (0,88, atingida) e limitação em 3.3 (IA comum pode elevar o kappa). Faltam, em vermelho: perfil do anotador B e nome da ferramenta de IA. Dataset regenerado com campos humanos (112 de 120 com rótulo de consenso; 27 divergências sem consenso ficam vazias) e README do dataset atualizado; arquivos de `Desktop\Zenodo_Lupa` substituídos. TG com 59 páginas e 14 tabelas.
+
+## 26/10/2026: decisões finais do TG (autor) e remoção do vermelho
+- Folha de rosto: "Prof. Marlon Palata Fanger Rodrigues", sem titulação.
+- Natureza: mantida "aplicada, com delineamento experimental". Hipótese: resultado negativo apresentado como está.
+- P95: texto reformulado (meta definida no PTG sem prever os limites das APIs gratuitas; critério passa a "veredito parcial em poucos segundos, completo depois", como trabalho futuro).
+- Dataset publicado com as 1.200 URLs (Objetivo 3 ajustado). Defeito do VirusTotal mantido como limitação.
+- Ética/LGPD: nenhum nome de participante armazenado (formulário sem nome/e-mail, anotadores como A e B).
+- Anotação: anotador B é colega do curso de ADS; Claude e ChatGPT usados só na redação das observações (classificação pelos anotadores). Limitação "IA pode elevar o kappa" retirada por isso.
+- Declaração de uso de IA (Claude e ChatGPT: código, redação/revisão do texto, observações da anotação) adicionada ao fim da seção 2.2.
+- Página de pendências e todo o texto em vermelho removidos; TG com 57 páginas, 14 tabelas, 17 figuras.

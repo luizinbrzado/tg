@@ -1,8 +1,14 @@
 # O que ainda falta (lista única e atual)
 
-Atualizado em **20/10/2026**. Entrega ao orientador: **26/10/2026** (faltam 6 dias).
-O texto completo do TG está em [TG_Lupa_rascunho.docx](TG_Lupa_rascunho.docx) (e `.pdf`): **tudo o que está em vermelho lá é pendência**, e a primeira página
-do documento repete esta lista. Estado do dataset: `docker compose run --rm pipeline lupa_pipeline.dataset_status`.
+Atualizado em **26/10/2026**, dia da entrega ao orientador. O TG ([TG_Lupa_rascunho_v3.docx](TG_Lupa_rascunho_v3.docx) e `.pdf`, 57 páginas) **não tem mais nenhum trecho em vermelho**:
+kappa (0,88), formulário (n = 9, SUS 85,8) e todas as decisões da seção 3 foram resolvidos e registrados em `DECISIONS.md` (26/10).
+
+**Falta só:**
+1. Entregar o TG ao orientador.
+2. Zenodo: enviar os 6 arquivos de `Desktop\Zenodo_Lupa` ao rascunho do DOI 10.5281/zenodo.23650677 e clicar em **Publish** depois do aval dele.
+3. Commit das mudanças (a pedido).
+
+O histórico abaixo fica como registro.
 
 ## 1. Já feito (não precisa refazer)
 - **Plataforma completa**, em Docker; piso por evidência definitiva; urlscan com submissão; URLhaus pelo feed público; meta-refresh e TLS inválido corrigidos; SSL por motivo; denúncias.
@@ -17,9 +23,9 @@ do documento repete esta lista. Estado do dataset: `docker compose run --rm pipe
 ### A. Só você pode fazer (bloqueiam a entrega)
 | # | Pendência | Onde entra no TG | Prazo sugerido |
 |---|---|---|---|
-| A1 | **Anotar a planilha A** e **garantir que a segunda pessoa anote a B** (`Desktop\Anotacao_Lupa`). Depois, colocar as duas em `lupa_pipeline/anotacao/preenchidas/` e me pedir para rodar o kappa | 3.2.6 e a linha do kappa na Tabela 11 | **hoje (20/10)** era o prazo sugerido; no máximo 22/10 |
+| A1 | ✅ **Kappa no TG em 26/10** (0,88 no campo principal; anotação por duas pessoas com assistência de IA, declarada no método e nas limitações). Falta só: perfil do anotador B e nome da ferramenta de IA (em vermelho na 3.2.6) | 3.2.6, Tabela 11 e 13 | 26/10 |
 | A2 | **Levar ao orientador as decisões** da seção 3 (natureza da pesquisa, resultado negativo, meta de P95, tamanho do dataset, defeito do VirusTotal) | vários | antes de 26/10 (pode ser na própria entrega) |
-| A3 | **Formulário de usabilidade (SUS)**: ✅ **criado e publicado em 21/10** ([formulario/](formulario/README.md)); **aguardando respostas** (meta 10 a 20 até 23/10). Se não houver respostas suficientes, retirar as seções 2.5 (último parágrafo) e 3.2.7 com aval do orientador | 2.5 e 3.2.7 | 23/10 |
+| A3 | ~~Formulário de usabilidade (SUS)~~ ✅ **no TG em 26/10**: n = 9 (7 respostas descartadas), SUS 85,8, Tabela 14 ([formulario/resultado.md](formulario/resultado.md)) | 2.5, 3.2.7, 3.3, 3.5 | — |
 | A4 | ~~Conferir citações~~ ✅ **feito em 21/10** ([citacoes-conferidas.md](citacoes-conferidas.md)): 11 corrigidas, 6 afirmações sem fonte retiradas, 13 notas de rodapé. Só revisar | Introdução, Cap. I, Referências | — |
 | A5 | ~~Prints~~ ✅ **feitos em 21/10** (13 telas capturadas automaticamente com usuário de demonstração; Figuras 4 a 12 do TG): login, dashboard, detalhe, 3 previews, cadeia de 7 hops, painel de denúncia, revisão. Só conferir | 3.1 | — |
 | A6 | ~~Diagramas~~ ✅ **feitos em 21/10**: arquitetura, casos de uso, fluxo por hop, entidade-relacionamento e sequência (`docs/img/diagrama-*.png`, gerador em `docs/diagramas/`) | 2.4 | — |
