@@ -275,8 +275,9 @@ lexical features from a Brazilian-Portuguese threat model, a human-annotated str
 ## Anotação
 - **Automática (todas as URLs):** `fonte_coleta`, `data_observacao`, `tld`, `idioma_conteudo` (leitura do HTML sem executar JavaScript), `features_lexicas` (modelo léxico do Lupa),
   `vetor_distribuicao` = `desconhecido`. As colunas `*_sugerido(a)` são **regras automáticas, não anotação humana** (em 90% das maliciosas a sugestão de tipo é `outro`).
-- **Humana (amostra estratificada de {hum} URLs, 10%):** dois anotadores independentes e às cegas (sem ver grupo, rótulo de origem ou score), com o vocabulário do Quadro 5;
-  divergências resolvidas por consenso. Concordância medida pelo kappa de Cohen. {status_humana}
+- **Humana (amostra estratificada de {hum} URLs, 10%):** dois anotadores independentes e às cegas (sem ver grupo, rótulo de origem ou score), com o vocabulário do Quadro 5 (IA generativa usada só na redação das observações; a classificação é dos anotadores);
+  campos humanos preenchidos onde os dois anotadores concordaram (ou onde houve consenso registrado); nas divergências sem consenso, ficam vazios.
+  Concordância (kappa de Cohen, 120 itens): é phishing? 0,88; visa o Brasil? 0,84; tipo de golpe 1,00 (24 itens); marca 0,70 (24 itens). {status_humana}
 
 ## Avaliação pelo Lupa (colunas `lupa_*`)
 Cada URL foi submetida à API do Lupa entre 14 e 17/10/2026, com o cache das fontes externas zerado e o algoritmo congelado. `lupa_status = erro` significa que a URL não pôde ser seguida
@@ -340,7 +341,7 @@ def zenodo_json() -> dict:
         "title": "Lupa-BR Dataset: URLs maliciosas e benignas brasileiras e internacionais anotadas",
         "upload_type": "dataset", "version": VERSION, "license": "cc-by-4.0", "language": "por",
         "creators": [{"name": "Neves, Luiz Gustavo Trindade", "affiliation": "FATEC Indaiatuba"}],
-        "contributors": [{"name": "Munhoz, Michel Moron", "affiliation": "FATEC Indaiatuba", "type": "Supervisor"}],
+        "contributors": [{"name": "Rodrigues, Marlon Palata Fanger", "affiliation": "FATEC Indaiatuba", "type": "Supervisor"}],
         "keywords": ["phishing", "URL", "dataset", "Brasil", "encurtador de URL", "threat intelligence"],
         "description": "1.200 URLs (4 grupos de 300: maliciosas e benignas, brasileiras e internacionais) com metadados de coleta, idioma do conteúdo, "
                        "features léxicas de um modelo de ameaças brasileiro, amostra anotada por dois anotadores e scores do sistema Lupa. "
