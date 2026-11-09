@@ -1,136 +1,126 @@
 # Lupa
 
-Encurtador de URLs com análise multifatorial de segurança **por hop** — cada salto da cadeia de redirecionamento é analisado individualmente, não só o destino final — e um modelo de ameaças calibrado para o ecossistema brasileiro de fraude digital (Pix, gov.br falso, bancos/fintechs nacionais, WhatsApp como vetor de distribuição).
+Encurtador de URLs com análise multifatorial de segurança **por hop**: cada salto da cadeia de redirecionamento é analisado individualmente, e não só o destino final. O sistema usa um modelo de ameaças adaptado ao ecossistema brasileiro de fraude digital (Pix, gov.br falso, bancos e fintechs nacionais).
 
-Trabalho de Graduação de **Luiz Gustavo Trindade Neves**, curso de Tecnologia em Análise e Desenvolvimento de Sistemas, FATEC Indaiatuba (Dr. Archimedes Lamoglia), orientação do Prof. Marlon Palata Fanger Rodrigues.
+Trabalho de Graduação de **Luiz Gustavo Trindade Neves**, curso de Tecnologia em Análise e Desenvolvimento de Sistemas, Faculdade de Tecnologia de Indaiatuba (Dr. Archimedes Lammoglia), sob orientação do Prof. Marlon Palata Fanger Rodrigues.
 
-## Por que existe
+- **Texto do TG:** [`docs/TG_Lupa_rascunho_v4.pdf`](docs/TG_Lupa_rascunho_v4.pdf) (e `.docx`).
+- **Dataset:** Lupa-BR Dataset, DOI [10.5281/zenodo.23650677](https://doi.org/10.5281/zenodo.23650677), CC BY 4.0. Os arquivos estão em [`lupa_pipeline/publicacao/lupa-br-dataset/`](lupa_pipeline/publicacao/lupa-br-dataset/).
 
-Encurtadores de URL tradicionais (Bitly, TinyURL) escondem o destino sem avaliar risco. Ferramentas de threat intelligence genéricas (VirusTotal, Safe Browsing) são majoritariamente treinadas/calibradas em ameaças anglófonas e não reconhecem bem o vocabulário, as marcas e os padrões de golpe específicos do Brasil. O Lupa tenta preencher essa lacuna combinando várias fontes de threat intel com um modelo léxico próprio para PT-BR, e expõe o risco ao usuário de forma proporcional — sem fricção desnecessária em casos de baixo risco, mas bloqueando o que é claramente malicioso.
-
-**Hipótese central (a provar):** features léxicas brasileiras produzem ganho de acurácia ≥ 8 pontos percentuais na detecção de URLs maliciosas brasileiras (comparado a um modelo só com features anglófonas), mantendo falsos positivos em URLs benignas BR abaixo de 5%. Essa validação experimental é o maior gap em aberto do projeto hoje — ver [Estado do projeto](#estado-do-projeto).
-
-## Contribuição central
-
-1. **Score por hop, agregado pelo máximo** — "a cadeia é tão segura quanto o elo mais fraco", não uma média que dilui um redirecionamento malicioso escondido no meio do caminho.
-2. **Modelo de ameaças brasileiro** — vocabulário PT-BR de risco, ~30 marcas nacionais mapeadas (bancos, fintechs, órgãos de governo) com detecção de typosquatting, TLDs de risco.
-3. **Fricção adaptativa em 3 níveis** — bloqueio automático (crítico), fricção visual com delay (alto), divulgação informada sem atrito (baixo), baseado em Thaler & Sunstein (*Nudge*) e Saka et al. (CHI 2025).
-4. **Lupa-BR Dataset** — dataset público de URLs maliciosas/benignas brasileiras anotadas, a ser publicado no Zenodo (DOI, CC-BY 4.0) como subproduto do trabalho.
-
-## Como funciona
+## O que o sistema faz
 
 ```
-POST /links  →  status "pendente", job enfileirado (BullMQ)
+POST /links  →  link "pendente" e análise enfileirada (BullMQ)
        │
        ▼
 worker segue a cadeia de redirecionamento
-(HTTP redirect + <meta refresh>, sem executar JS, máx. 15 hops)
+(redirecionamento HTTP e <meta refresh>, sem executar JavaScript, até 15 hops)
        │
        ▼
-cada hop passa por 6 fontes de análise:
+cada hop é analisado por 6 fontes:
   VirusTotal · Google Safe Browsing · urlscan.io ·
-  PhishTank + URLhaus · WHOIS/SSL · Léxico BR (local, sem rede)
+  PhishTank/URLhaus (fonte composta) · WHOIS/SSL · léxico brasileiro (local)
        │
        ▼
-score do link = MÁXIMO entre os scores de todos os hops
+score do hop = soma das fontes (tetos 25/20/20/15/10/15, saturada em 100)
+             + piso por evidência definitiva (Safe Browsing ou PhishTank/URLhaus → 80; urlscan "malicious" → 50)
+score do link = MAIOR score entre os hops ("a cadeia é tão segura quanto o elo mais fraco")
        │
        ▼
-visitante acessa /:slug → redireciona para /preview/:slug
-frontend faz polling até sair de "pendente" e mostra
-uma das 3 telas de fricção adaptativa (baixo/alto/crítico risco)
+quem acessa /:slug vê a tela de preview, com fricção adaptativa:
+  crítico (≥ 80): bloqueio sem botão de prosseguir
+  alto (50–79): botão "Prosseguir mesmo assim" após 5 s
+  baixo (< 50): informações e prosseguimento direto
 ```
 
-Tiers de risco: **baixo** (score < 50) · **alto** (50–79) · **crítico** (≥ 80).
+Também há denúncia de links em qualquer nível de risco (com fila de revisão para administradores) e um dashboard do criador com o detalhe de cada fonte e de cada hop.
 
-O modelo léxico brasileiro (`lexicalBR.ts`) roda 100% local, sem chamada de rede: detecta impersonação de marca (com normalização de typosquatting, ex. `1`→`i`), palavras de risco em PT-BR (pix, boleto, cpf, fgts...), TLDs suspeitos e padrões estruturais (hostname longo, IP como host, excesso de hífens).
+## Resultados (avaliação de 14 a 17/10/2026)
+
+Foram 1.200 URLs em quatro grupos de 300 (maliciosas e benignas, brasileiras e internacionais), comparando o score **com e sem** o léxico brasileiro. Os detalhes estão no Capítulo III do TG.
+
+| Métrica | Meta | Resultado |
+|---|---|---|
+| Falsos positivos em benignas BR | até 5% | 0,0% (IC 95% até 1,4%) |
+| Ganho de detecção com o léxico (maliciosas BR) | ≥ 8 pp | 0,0 pp (hipótese não confirmada) |
+| Detecção de maliciosas BR / internacionais | n/a | 7,7% / 21,1% (analisáveis) |
+| Tempo de análise (P95) | até 8 s | 83 a 89 s (limites das APIs gratuitas) |
+| Kappa de Cohen da anotação | ≥ 0,75 | 0,88 |
+| SUS (9 participantes, por imagens das telas) | n/a | 85,8 |
 
 ## Estrutura do repositório
 
 ```
-backend/          API REST (Express) + worker de análise (BullMQ) — TypeScript
-frontend/         React 19 + Vite + Tailwind — dashboard, detalhe de link, tela de preview
-dataset/          Saídas do script de avaliação do dataset (gerado localmente, não versionado)
-lupa_pipeline/    Pipeline Python de coleta/anotação do Lupa-BR Dataset (venv própria)
-docker-compose.yml   Postgres 16 + Redis 7 (infraestrutura — app roda via npm, não containerizada)
-DECISIONS.md      Histórico de decisões técnicas por marco do TG
-PROGRESS.md       Registro cronológico do progresso, para acompanhamento com o orientador
+backend/            API REST (Express) e worker de análise (BullMQ), em TypeScript
+frontend/           React 19 + Vite + Tailwind: login, dashboard, detalhe do link, preview e revisão de denúncias
+lupa_pipeline/      Python: coleta das URLs, conjuntos do experimento, análise A/B, anotação/kappa e pacote do dataset
+  experimento/      os 4 conjuntos de 300 URLs da avaliação (sorteio com seed 42)
+  anotacao/         planilhas dos anotadores A e B, kappa e divergências
+  resultados/       resultado_ab.md (saída da análise A/B)
+  publicacao/       pacote do Lupa-BR Dataset publicado no Zenodo
+dataset/            saídas brutas da avaliação (geradas localmente, não versionadas)
+docs/               TG, PTG, roteiros, correções do orientador e notas de cada etapa
+DECISIONS.md        histórico de decisões técnicas
+docker-compose.yml  todos os serviços (banco, fila, API, worker, frontend e ferramentas)
 ```
 
-## Stack técnica
+## Como subir o sistema
 
-- **Backend**: Node.js + Express 4 + TypeScript, `tsx`, `node-pg-migrate`, Jest, ESLint/Prettier.
-- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7.
-- **Banco**: PostgreSQL 16 (JSONB para dados semiestruturados).
-- **Fila**: Redis 7 + BullMQ.
-- **Auth**: JWT + bcrypt.
-- **Pipeline de dataset**: Python 3.x (venv em `lupa_pipeline/.venv`) — `requests`, `beautifulsoup4`, `tldextract`, `openpyxl`.
-- **Fontes de threat intelligence**: VirusTotal v3, Google Safe Browsing v4, urlscan.io, PhishTank, URLhaus, WHOIS (`whoiser`) + verificação SSL.
-
-## Setup local
-
-### Pré-requisitos
-
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado e rodando (no Windows, com backend WSL2 habilitado — se `wsl --status` falhar, rode `wsl --install` ou habilite as features "Subsistema do Windows para Linux" e "Plataforma de Máquina Virtual" e reinicie).
-- Node.js 20+ e npm (só para o modo sem Docker).
-- Python 3.x — **só necessário** se for mexer no `lupa_pipeline/` (coleta do dataset); não é usado para rodar a plataforma.
-
-### Com Docker (recomendado: nada roda fora dos containers)
-```bash
-cp backend/.env.example backend/.env     # preencha JWT_SECRET e as chaves de API (tabela abaixo)
-docker compose up -d --build             # banco, Redis, migrations, API, worker e frontend
-```
-Aplicação em `http://localhost:5173`; API em `http://localhost:3001`. Os serviços reiniciam sozinhos com o Docker Desktop.
-Ferramentas do dataset (`docker compose run --rm pipeline ...`, `collect`) e detalhes: [`docs/docker.md`](docs/docker.md).
-
-### Sem Docker (apenas para desenvolvimento do código)
-Passo a passo
+Pré-requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/) rodando (no Windows, com WSL2). Não é preciso instalar Node nem Python: tudo roda em contêineres.
 
 ```bash
-# 1. Infraestrutura — Postgres (porta 5433 no host) + Redis (6379)
-docker compose up -d
-
-# 2. Dependências (workspaces: backend + frontend)
-npm install
-
-# 3. Variáveis de ambiente do backend
-cp backend/.env.example backend/.env
-# preencha: JWT_SECRET (qualquer string aleatória) e as chaves de API abaixo
+cp backend/.env.example backend/.env    # preencha JWT_SECRET e as chaves da tabela abaixo
+docker compose up -d --build            # postgres, redis, migrate, api, worker e frontend
 ```
 
-Preencha `backend/.env` com suas próprias chaves — PhishTank, URLhaus e WHOIS não exigem chave:
+- **Aplicação:** http://localhost:5173
+- **API:** http://localhost:3001 (saúde em `/health`)
+- **Parar:** `docker compose down` (os dados ficam nos volumes)
 
-| Variável | Onde obter |
+| Variável em `backend/.env` | Onde obter |
 |---|---|
-| `VIRUSTOTAL_API_KEY` | [virustotal.com/gui/join-us](https://www.virustotal.com/gui/join-us) → chave em [virustotal.com/gui/my-apikey](https://www.virustotal.com/gui/my-apikey) |
-| `GOOGLE_SAFE_BROWSING_API_KEY` | Ativar a [Safe Browsing API](https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com) num projeto do Google Cloud, gerar credencial em [console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials) |
-| `URLSCAN_API_KEY` | [urlscan.io/user/signup](https://urlscan.io/user/signup) → chave no [perfil](https://urlscan.io/user/profile/) |
+| `JWT_SECRET` | qualquer texto aleatório longo |
+| `VIRUSTOTAL_API_KEY` | [virustotal.com](https://www.virustotal.com/gui/join-us), depois a chave em *API key* |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | ativar a [Safe Browsing API](https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com) num projeto do Google Cloud e criar uma credencial |
+| `URLSCAN_API_KEY` | [urlscan.io](https://urlscan.io/user/signup), depois a chave no perfil |
+
+PhishTank, URLhaus (feed público) e WHOIS não precisam de chave. No plano gratuito, o VirusTotal aceita 4 consultas por minuto e 500 por dia, por isso links novos com vários hops podem levar de 30 s a mais de 1 min para serem analisados.
+
+Detalhes do Docker (portas, volumes, problemas conhecidos): [`docs/docker.md`](docs/docker.md).
+
+### Testes
 
 ```bash
-# 4. Aplicar migrations (schema com 6 tabelas)
-npm run migrate --workspace=backend
-
-# 5. Subir os serviços (3 processos separados)
-npm run dev:backend                      # API em :3000
-npm run dev:worker --workspace=backend   # worker BullMQ
-npm run dev:frontend                     # Vite dev server em :5173
+docker compose exec api npx jest                                                              # backend (Jest)
+docker compose run --rm --entrypoint python pipeline -m unittest discover -s lupa_pipeline -t .   # pipeline (unittest)
 ```
 
-Acesse o frontend em `http://localhost:5173`.
+## Como rodar a avaliação
 
-**Nota sobre rate limits**: o free tier do VirusTotal é limitado a 4 req/min e 500 req/dia — links com vários hops podem demorar para analisar completamente, e coletas em lote (dataset) esgotam a quota rápido.
+O roteiro completo, com a retomada após o limite de cota, está em [`docs/avaliacao-runbook.md`](docs/avaliacao-runbook.md). Resumo:
 
-## Estado do projeto
+```bash
+# 1. Zerar o cache das fontes, para que todas as URLs sejam analisadas pelo mesmo código
+docker exec lupa-postgres psql -U lupa -d lupa -c "TRUNCATE cache_externo;"
 
-A **plataforma está funcionalmente completa** (encurtamento, análise por hop com as 6 fontes, modelo léxico BR, fricção adaptativa, dashboard/auth). O que falta é majoritariamente o lado científico do TG:
+# 2. Avaliar os quatro grupos pela API (cada um grava CSV/JSON em dataset/)
+docker compose run --rm collect --input ../lupa_pipeline/experimento/mal_br_300.csv
+docker compose run --rm collect --input ../lupa_pipeline/experimento/ben_br_300.csv
+docker compose run --rm collect --input ../lupa_pipeline/experimento/mal_intl_300.csv
+docker compose run --rm collect --input ../lupa_pipeline/experimento/ben_intl_300.csv
+#    Se parar pela cota do VirusTotal, repita o mesmo grupo com --resume depois das 21h (Brasília).
 
-- ✅ Marcos 0–9 (infraestrutura, API, integrações, scoring, frontend, fricção adaptativa)
-- 🟡 Marco 10 — coleta do dataset (1.890 URLs BR coletadas; avaliação via API ainda não rodou na base completa)
-- 🟡 Marco 11 — **experimento comparativo com/sem features BR (a hipótese central do TG)**: infraestrutura pronta, coleta de dados interrompida pela quota do VirusTotal
-- ❌ Marco 12 — publicação do dataset (Zenodo/DOI/CC-BY)
-- ❌ Marcos 13–16 — capítulos de texto e defesa (fora do escopo de código)
+# 3. Análise A/B (com × sem léxico): detecção, falsos positivos, IC 95% de Wilson, McNemar e P95
+docker compose run --rm pipeline lupa_pipeline.analyze_ab     # grava lupa_pipeline/resultados/resultado_ab.md
 
-Detalhes de cada marco, decisões técnicas e lacunas conhecidas: ver [`DECISIONS.md`](DECISIONS.md) e [`PROGRESS.md`](PROGRESS.md).
+# 4. Kappa de Cohen entre os anotadores (planilhas em lupa_pipeline/anotacao/preenchidas/)
+docker compose run --rm pipeline lupa_pipeline.kappa
+```
+
+Com as cotas gratuitas, a coleta das 1.200 URLs leva cerca de 4 a 5 dias. Uma nova execução **não reproduz exatamente** os números do TG, porque as URLs de phishing saem do ar e as fontes externas mudam com o tempo. Os resultados da coleta original (score de cada fonte, score com e sem léxico, tempo de análise) estão no Lupa-BR Dataset, nas colunas `lupa_*`.
+
+Não altere o algoritmo de pontuação (pesos, pisos, teste de SSL) depois de iniciar uma coleta: isso misturaria versões nos dados.
 
 ## Licença
 
-Uso acadêmico — Trabalho de Graduação em desenvolvimento. O Lupa-BR Dataset será publicado sob CC-BY 4.0 quando concluído.
+Código para uso acadêmico (Trabalho de Graduação). O Lupa-BR Dataset é distribuído sob CC BY 4.0.
