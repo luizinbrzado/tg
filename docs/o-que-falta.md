@@ -1,15 +1,15 @@
 # O que ainda falta (lista única e atual)
 
-Atualizado em **26/10/2026**, dia da entrega ao orientador. O TG ([TG_Lupa_rascunho_v3.docx](TG_Lupa_rascunho_v3.docx) e `.pdf`, 57 páginas, 14 tabelas, 17 figuras)
-**não tem mais nenhum trecho em vermelho**, e tudo está commitado.
+Atualizado em **09/11/2026**, após as correções do orientador. O TG ([TG_Lupa_rascunho_v4.docx](TG_Lupa_rascunho_v4.docx) e `.pdf`,
+60 páginas, 6 quadros, 8 tabelas, 17 figuras) tem as 12 correções aplicadas ([correcoes-orientador-2026-11-09.md](correcoes-orientador-2026-11-09.md)).
 
-## 1. Falta (só você)
-1. **Entregar o TG ao orientador** (Prof. Marlon Palata Fanger Rodrigues).
-2. **Zenodo:** enviar os 6 arquivos de `Desktop\Zenodo_Lupa` (CSV, schema.json, README.md, validate.py, LICENSE, CITATION.cff) ao rascunho do DOI
-   10.5281/zenodo.23650677 e clicar em **Publish** depois do aval dele. Até lá, o link do DOI não abre. Roteiro em [dataset-publicacao.md](dataset-publicacao.md).
-
-Opcional, só se o orientador pedir: gráficos para o Capítulo III (detecção por grupo, distribuição de scores, P95 por grupo) e corrigir o defeito do VirusTotal
-com nova avaliação (~4 dias de cota).
+## 1. Falta (próxima entrega ao Prof. Marlon)
+1. **Enviar** o v4 (DOCX e PDF) e o arquivo de correções marcado ([Correcoes_TG_Lupa_Luiz_marcado.pdf](Correcoes_TG_Lupa_Luiz_marcado.pdf)).
+2. **Link do repositório** com README explicando como subir o sistema e como rodar a avaliação.
+3. **Zenodo:** publicar o rascunho do DOI 10.5281/zenodo.23650677 (6 arquivos de `Desktop\Zenodo_Lupa`) e mandar o link.
+   Roteiro em [dataset-publicacao.md](dataset-publicacao.md).
+4. **Slides** no modelo do TG (com Cap. III e Considerações finais) e **ensaio cronometrado** em até 10 minutos.
+5. **Banca:** treinar respostas de 30 s para as 8 perguntas da Parte 3 do arquivo de correções.
 
 ## 2. Já feito
 - **Plataforma completa**, em Docker; piso por evidência definitiva; urlscan com submissão; URLhaus pelo feed público; meta-refresh e TLS inválido corrigidos; SSL por motivo; denúncias.

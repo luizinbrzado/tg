@@ -222,3 +222,11 @@
 - Anotação: anotador B é colega do curso de ADS; Claude e ChatGPT usados só na redação das observações (classificação pelos anotadores). Limitação "IA pode elevar o kappa" retirada por isso.
 - Declaração de uso de IA (Claude e ChatGPT: código, redação/revisão do texto, observações da anotação) adicionada ao fim da seção 2.2.
 - Página de pendências e todo o texto em vermelho removidos; TG com 57 páginas, 14 tabelas, 17 figuras.
+
+## 2026-11-09 — Correções do orientador (TG v4)
+
+- Aplicadas as 12 correções do arquivo do Prof. Marlon; detalhes em `docs/correcoes-orientador-2026-11-09.md`.
+- **Gerador perdido:** o `build.js` (pasta temporária) foi apagado; o v4 foi feito editando o XML do v3 com `docs/tg-fonte/patch_v4.py`. O `.docx` v4 passa a ser a fonte do texto.
+- **Quadro x Tabela e Considerações finais:** seguem o orientador, embora o `Modelo TG ADS 2022 v1.doc` use "Tabela" para os comparativos e numere "3.5 Considerações finais".
+- **Fonte primária:** FBSP/Datafolha (ago. 2025) citado para os 24 milhões de vítimas e R$ 28,8 bi (antes "quase R$ 29 bi", via notícia). ADDP (28 milhões) segue como dado de imprensa.
+- **Siglas:** lista reduzida às usadas mais de uma vez no texto; as de uso único vêm por extenso.
