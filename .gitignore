@@ -20,3 +20,6 @@ dataset/
 
 # arquivos de trava do Word
 docs/~$*
+
+# termos preenchidos com dados pessoais (nao versionar)
+docs/TERMO-DE-CIENCIA-*.pdf
